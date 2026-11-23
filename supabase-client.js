@@ -10,12 +10,12 @@
  *  Nhờ vậy toàn bộ UI/Store (2.800 dòng) không phải sửa gì.
  *
  *  Yêu cầu:
- *    - supabase/schema.sql đã chạy (bảng smed_docs + RPC smed_patch + realtime)
+ *    - supabase/schema.sql đã chạy (bảng quan hệ + view smed_docs + RPC + realtime)
  *    - supabase-config.js đã điền url + anonKey
  *    - supabase.min.js (@supabase/supabase-js 2.118.0 UMD) tải trước file này
  *
  *  Ghi chú thiết kế:
- *    - 1 kênh realtime duy nhất cho cả bảng, tự phân phối theo `coll`.
+ *    - 1 kênh realtime duy nhất (bảng smed_events), reload doc khi có sự kiện.
  *    - update() đi qua RPC smed_patch → merge jsonb ĐỆ QUY (giữ entry auditlog…).
  *    - Mã lỗi được quy về bộ mã Firestore-like mà Store.write() đang xử lý:
  *        invalid_argument → khoá ghi (read-only) + toast quyền
@@ -105,7 +105,7 @@
   function explain(e) {
     var c = (e && e.code) || '';
     if (c === '42501') return 'Supabase từ chối quyền (RLS). Kiểm tra policy trong supabase/schema.sql mục 6.';
-    if (c === '42P01' || c === 'PGRST205') return 'Chưa có bảng public.smed_docs. Hãy chạy supabase/schema.sql trong SQL Editor.';
+    if (c === '42P01' || c === 'PGRST205') return 'Chưa có view public.smed_docs / schema SMED. Hãy chạy supabase/schema.sql trong SQL Editor.';
     if (c === 'PGRST202' || c === '42883') return 'Chưa có hàm public.smed_patch(). Hãy chạy lại supabase/schema.sql.';
     if (c === 'PGRST301') return 'Phiên đăng nhập Supabase đã hết hạn. Tải lại trang.';
     return (e && (e.message || e.details)) || 'Không rõ lỗi';
@@ -217,29 +217,13 @@
   /* ------------------------------------------------------------------ */
   /* Realtime: 1 kênh cho cả bảng                                       */
   /* ------------------------------------------------------------------ */
-  function onRow(p) {
-    if (!p) return;
-    var row = p.new || {};
-    var old = p.old || {};
-
-    if (p.eventType === 'DELETE') {
-      if (!old.coll || !old.id) { refreshAll(); return; }
-      rows.delete(k(old.coll, old.id));
-      emitDoc(old.coll, old.id);
-      if (collSubs.some(function (s) { return s.coll === old.coll; })) emitColl(old.coll);
-      return;
-    }
-    if (!row.coll || !row.id || row.data === undefined) { refreshAll(); return; }
-
-    rows.set(k(row.coll, row.id), row.data);
-    emitDoc(row.coll, row.id);
-    if (collSubs.some(function (s) { return s.coll === row.coll; })) emitColl(row.coll);
-  }
+  /* Mọi ghi đều tạo 1 dòng smed_events; chỉ cần reload các doc đang đăng ký. */
+  function onRow() { refreshAll(); }
 
   function ensureChannel() {
     if (channel) return;
-    channel = sb.channel('smed_docs')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'smed_docs' }, onRow)
+    channel = sb.channel('smed_events')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'smed_events' }, onRow)
       .subscribe(function (status) {
         if (status === 'SUBSCRIBED') { clearBanner(); refreshAll(); return; }
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -261,12 +245,11 @@
   /* Ghi dữ liệu                                                        */
   /* ------------------------------------------------------------------ */
   async function upsert(coll, id, data) {
-    var res = await sb.from('smed_docs')
-      .upsert({ coll: coll, id: id, data: data, updated_at: new Date().toISOString() },
-              { onConflict: 'coll,id' });
+    /* Schema quan hệ: RPC tách document vào các bảng con (xem schema.sql). */
+    var res = await sb.rpc('smed_set', { p_coll: coll, p_id: id, p_data: data });
     if (res.error) {
       if (res.error.code === '42P01' || res.error.code === 'PGRST205') {
-        banner('Chưa có bảng public.smed_docs.\nHãy chạy supabase/schema.sql trong SQL Editor.');
+        banner('Chưa có schema SMED.\nHãy chạy supabase/schema.sql trong SQL Editor.');
       }
       throw mapError(res.error);
     }
@@ -288,7 +271,7 @@
   }
 
   async function del(coll, id) {
-    var res = await sb.from('smed_docs').delete().eq('coll', coll).eq('id', id);
+    var res = await sb.rpc('smed_delete', { p_coll: coll, p_id: id });
     if (res.error) throw mapError(res.error);
     rows.delete(k(coll, id));
     emitDoc(coll, id);

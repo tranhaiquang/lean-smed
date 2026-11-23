@@ -1,8 +1,9 @@
 # SMED ⇄ Supabase
 
-Bản `index_supabase.html` giữ nguyên toàn bộ ứng dụng (UI, Store, nghiệp vụ) và chỉ
-thay **tầng lưu trữ**: thay vì `localStorage`, dữ liệu nằm trong Supabase Postgres
-(`jsonb`) và đồng bộ realtime giữa các máy.
+App giữ nguyên toàn bộ ứng dụng (UI, Store, nghiệp vụ) và chỉ thay **tầng lưu trữ**:
+thay vì `localStorage`, dữ liệu nằm trong **các bảng quan hệ** trên Supabase Postgres
+và đồng bộ realtime giữa các máy. View `smed_docs` tái tạo đúng document cũ nên
+toàn bộ 38 file app và các tool cũ không phải sửa.
 
 ```
 ┌─────────────────────────── index_supabase.html ───────────────────────────┐
@@ -14,14 +15,17 @@ thay **tầng lưu trữ**: thay vì `localStorage`, dữ liệu nằm trong Sup
                                        │
                         ┌──────────────┴───────────────┐
                         ▼                              ▼
-              PostgREST (bảng smed_docs)      Realtime (postgres_changes)
+   RPC smed_set / smed_patch / smed_delete      Realtime: bảng smed_events
+              │                                     │
+              ▼                                     ▼
+   bảng quan hệ (users, changeovers, co_items…) ← view smed_docs (đọc)
 ```
 
 ## File đã thêm
 
 | File | Vai trò |
 |---|---|
-| `supabase/schema.sql` | Bảng `smed_docs`, hàm merge jsonb đệ quy, RPC `smed_patch`, realtime, RLS |
+| `supabase/schema.sql` | Bảng quan hệ, view `smed_docs`, RPC `smed_set`/`smed_patch`/`smed_delete`, realtime, RLS |
 | `supabase-config.js` | **Nơi dán** `url` + `anonKey` |
 | `supabase-client.js` | Adapter Supabase cho `Store` (kèm retry, map lỗi, banner) |
 | `supabase.min.js` | `@supabase/supabase-js` 2.118.0 (UMD, đã vendor — không cần CDN) |
@@ -127,27 +131,48 @@ Nên **không** bật dữ liệu demo khi khởi tạo nếu sẽ khôi phục 
 
 | Thao tác trong app | Đi Supabase |
 |---|---|
-| `Store.set(coll, id, doc)` | `upsert` vào `smed_docs` (ghi đè cả document) |
-| `Store.update(coll, id, patch)` | `rpc('smed_patch')` → `data = smed_jsonb_merge(data, patch)` |
-| `Store.remove(coll, id)` | `delete` |
-| `onSnapshot` | 1 kênh Realtime cho cả bảng + polling 60 giây dự phòng |
+| `Store.set(coll, id, doc)` | `rpc('smed_set')` → tách document vào bảng cha/con |
+| `Store.update(coll, id, patch)` | `rpc('smed_patch')` → merge đệ quy rồi tách lại vào bảng |
+| `Store.remove(coll, id)` | `rpc('smed_delete')` → xoá bảng + cascade |
+| `onSnapshot` | Realtime bảng `smed_events` (mỗi ghi 1 event) + polling 60 giây dự phòng |
 | Mất mạng | `Store.pending` (localStorage) giữ thao tác, tự đẩy lại sau 15 giây |
 
 `update` **phải** merge đệ quy: `auditlog` ghi `entries.<id>` cho từng hành động,
 nếu merge nông (`jsonb || patch`) thì mỗi lần ghi audit sẽ xoá sạch các entry cũ.
+`smed_patch` khoá theo `(coll,id)` bằng advisory lock để 2 người cùng sửa không mất entry.
 
-Bản ghi:
-- `coll='smed', id='config'` → cấu hình hệ thống (users, lines, checklist template…)
-- `coll='changeovers'` → mỗi changeover 1 dòng (kèm checklist/activities/trials/ảnh)
-- `coll IN ('models','sops','kaizen')`
-- `coll='auditlog'` → 1 dòng/tháng (`202611`), chứa `entries{}`
+### Bảng quan hệ
+
+| Bảng | Nội dung |
+|---|---|
+| `smed_config`, `smed_users`, `smed_deleted_users`, `smed_config_items` | config; mỗi user/dòng danh mục (line, shift, delay code, checklist template…) là 1 dòng |
+| `smed_changeovers` | 1 dòng/CO, có cột generated `line_id`, `status`, `planned_start`, `model_a/b` |
+| `smed_co_items` | 1 dòng/checklist task, activity, trial, ramp-up, attachment, audit, approval |
+| `smed_models` / `smed_model_revisions`, `smed_sops` / `smed_sop_revisions` | model/SOP + từng revision |
+| `smed_kaizen` / `smed_kaizen_history` | kaizen + từng entry lịch sử |
+| `smed_audit_entries` | **1 dòng/hành động** (thay vì 1 doc/tháng chứa `entries{}`) |
+| `smed_events` | event Realtime; adapter đăng ký kênh này |
+| `smed_docs` | **view** tái tạo document cũ để app/tool đọc như trước |
+
+Ví dụ query không cần parse JSON ở client:
+
+```sql
+select line_id, status, count(*) from public.smed_changeovers group by 1,2;
+select co_id, count(*) from public.smed_co_items where kind='checklist' group by 1;
+select data->>'code', data->>'reason' from public.smed_config_items where kind='delayCodes';
+select action, count(*) from public.smed_audit_entries group by 1 order by 2 desc;
+```
+
+Dữ liệu cũ trong bảng `smed_docs` được tự chuyển sang bảng mới khi chạy `schema.sql`
+(lần đầu); bảng gốc giữ lại tên `smed_docs_legacy` để đối chiếu. Document cha giữ
+lại placeholder `{}`/`[]` cho map/mảng rỗng để view tái tạo đúng key cũ.
 
 ## Giới hạn cần biết
 
 | Giới hạn | Ảnh hưởng | Cách xử lý |
 |---|---|---|
-| PostgREST trả tối đa **1000 dòng**/truy vấn | Chỉ thấy 1000 changeover đầu | *Settings → API → Max rows* tăng lên, adapter đã xin `.limit(5000)` |
-| Realtime payload ~**1 MB** | Changeover nhiều ảnh có thể không đẩy được realtime | Adapter có polling 60s làm lưới an toàn; lâu dài chuyển ảnh sang Supabase Storage |
+| PostgREST trả tối đa **1000 dòng**/truy vấn | Chỉ thấy 1000 document đầu | *Settings → API → Max rows* tăng lên, adapter đã xin `.limit(5000)` |
+| Realtime payload ~**1 MB** | Payload giờ chỉ là dòng `smed_events` (~50 byte) nên không còn vướng | Adapter vẫn giữ polling 60s làm lưới an toàn |
 | Ảnh base64 nằm trong document | Dòng phình to, tốn egress | Chuyển sang Storage bucket + chỉ lưu URL (việc riêng) |
 | Ghi đè cả document (`set`) | 2 người sửa cùng lúc: người ghi sau thắng | `update` đã merge; các màn hình đều dùng `update` cho thay đổi nhỏ |
 

@@ -31,9 +31,12 @@ if (!fs.existsSync(inFile)) {
 }
 
 const src = fs.readFileSync(inFile, 'utf8');
-const start = src.indexOf('window.SMED_SEED=');
+/* index.html có sẵn một dòng `window.SMED_SEED=null;` TRƯỚC khối seed thật,
+ * nên phải tìm đúng phép gán object `{...}` — nếu không script sẽ xoá nhầm
+ * dòng null và giữ nguyên toàn bộ PIN hash/ảnh. */
+const start = src.indexOf('window.SMED_SEED={');
 if (start < 0) {
-  console.error(`✖ ${path.basename(inFile)} không có window.SMED_SEED — có thể đã là bản public.`);
+  console.error(`✖ ${path.basename(inFile)} không có khối seed window.SMED_SEED={...} — có thể đã là bản public.`);
   process.exit(1);
 }
 

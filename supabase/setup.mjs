@@ -142,9 +142,10 @@ if (!applied) {
     });
     const s = await res.json().catch(() => null);
     if (res.status === 200 && s) {
-      s.table    ? ok('bảng smed_docs')            : bad('bảng smed_docs');
-      s.patch    ? ok('hàm smed_patch()')          : bad('hàm smed_patch()');
-      s.realtime ? ok('realtime publication')      : bad('realtime publication');
+      s.view     ? ok('view smed_docs')            : bad('view smed_docs');
+      s.patch    ? ok('RPC smed_patch()')          : bad('RPC smed_patch()');
+      s.set      ? ok('RPC smed_set()')            : bad('RPC smed_set()');
+      s.realtime ? ok('realtime smed_events')      : bad('realtime publication');
       s.rls      ? ok(`RLS + ${s.policies} policy`) : bad('RLS/policy');
     } else {
       bad(`smed_selfcheck trả HTTP ${res.status}: ${s?.message || ''}`);

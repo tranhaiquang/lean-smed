@@ -5,12 +5,12 @@
  *
  *  Kiểm tra thật, không giả lập:
  *    1. kết nối + key (401 = sai key, 404 = chưa chạy schema)
- *    2. bảng smed_docs, RLS, policy, realtime publication
- *    3. RPC smed_patch: ghi 2 lần, đọc lại → phải merge đệ quy
+ *    2. view smed_docs + bảng quan hệ, RLS, policy, realtime publication
+ *    3. RPC smed_set/smed_patch/smed_delete: merge đệ quy đúng
  *       (đây là điều kiện để auditlog không mất entry cũ)
  *    4. quyền xoá
  *
- *  Ghi tạm 1 dòng coll='__selfcheck' rồi xoá; app không bao giờ đọc coll này.
+ *  Ghi tạm 1 dòng coll='models', id='__selfcheck' rồi xoá.
  * ===================================================================== */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,8 +29,8 @@ const bad = (m) => { failed++; console.log('✖ ' + m); };
 const explain = (r) => {
   const c = r.body?.code;
   if (r.status === 401) return 'key sai hoặc đã bị thu hồi';
-  if (c === 'PGRST205' || c === '42P01') return 'chưa chạy supabase/schema.sql (thiếu bảng smed_docs)';
-  if (c === 'PGRST202' || c === '42883') return 'chưa chạy schema.sql (thiếu hàm)';
+  if (c === 'PGRST205' || c === '42P01') return 'chưa chạy supabase/schema.sql (thiếu view smed_docs)';
+  if (c === 'PGRST202' || c === '42883') return 'chưa chạy schema.sql (thiếu RPC smed_patch/smed_set)';
   if (c === '42501') return 'RLS chặn — kiểm tra policy + grant trong schema.sql';
   return r.body?.message || `HTTP ${r.status}`;
 };
@@ -61,17 +61,21 @@ async function main() {
   }
 
   const s = self.body;
-  s.table    ? ok('bảng public.smed_docs tồn tại')       : bad('thiếu bảng public.smed_docs');
-  s.patch    ? ok('hàm smed_patch() tồn tại')            : bad('thiếu hàm smed_patch()');
-  s.realtime ? ok('smed_docs đã ở publication realtime') : bad('chưa bật realtime → chạy lại mục 5 của schema.sql');
+  s.table    ? ok('view public.smed_docs tồn tại')       : bad('thiếu view public.smed_docs');
+  s.view     ? ok('smed_docs là view quan hệ')           : bad('smed_docs vẫn là bảng cũ — chạy lại schema.sql');
+  s.patch    ? ok('RPC smed_patch() tồn tại')            : bad('thiếu RPC smed_patch()');
+  s.set      ? ok('RPC smed_set() tồn tại')              : bad('thiếu RPC smed_set()');
+  s.delete   ? ok('RPC smed_delete() tồn tại')           : bad('thiếu RPC smed_delete()');
+  s.realtime ? ok('smed_events ở publication realtime')  : bad('chưa bật realtime → chạy lại schema.sql');
   s.rls      ? ok('RLS đang bật')                        : bad('RLS chưa bật');
   s.policies >= 4 ? ok(`có ${s.policies} policy`)         : bad(`chỉ có ${s.policies} policy (cần ≥4)`);
-  if (typeof s.rows === 'number') console.log(`  dữ liệu hiện có: ${s.rows} document`);
+  console.log(`  bảng con: ${s.users ?? '?'} users, ${s.co_items ?? '?'} CO items, ${s.audit ?? '?'} audit entries`);
+  if (typeof s.docs === 'number') console.log(`  dữ liệu hiện có: ${s.docs} document`);
 
   /* 3. Merge đệ quy qua RPC ------------------------------------------- */
   const patch = (p) => call('/rest/v1/rpc/smed_patch', {
     method: 'POST',
-    body: JSON.stringify({ p_coll: '__selfcheck', p_id: 'merge', p_patch: p }),
+    body: JSON.stringify({ p_coll: 'models', p_id: '__selfcheck', p_patch: p }),
   });
 
   let r = await patch({ a: 1, nested: { x: 1 } });
@@ -80,7 +84,7 @@ async function main() {
   r = await patch({ b: 2, nested: { y: 2 } });
   (r.status === 204 || r.status === 200) ? ok('ghi lần 2 (b, nested.y) — không ghi đè') : bad('ghi lần 2: ' + explain(r));
 
-  const read = await call('/rest/v1/smed_docs?coll=eq.__selfcheck&id=eq.merge&select=data');
+  const read = await call('/rest/v1/smed_docs?coll=eq.models&id=eq.__selfcheck&select=data');
   const d = Array.isArray(read.body) ? read.body[0]?.data : null;
   if (d && d.a === 1 && d.b === 2 && d.nested?.x === 1 && d.nested?.y === 2) {
     ok('merge đệ quy đúng: {a, b, nested:{x, y}} đều còn');
@@ -90,12 +94,15 @@ async function main() {
   }
 
   /* 4. Xoá ------------------------------------------------------------ */
-  const del = await call('/rest/v1/smed_docs?coll=eq.__selfcheck&id=eq.merge', { method: 'DELETE' });
+  const del = await call('/rest/v1/rpc/smed_delete', {
+    method: 'POST',
+    body: JSON.stringify({ p_coll: 'models', p_id: '__selfcheck' }),
+  });
   if (del.status === 204 || del.status === 200) {
     ok('xoá được (đã dọn dòng kiểm tra)');
   } else {
     bad('không xoá được: ' + explain(del));
-    console.log('  → còn 1 dòng coll=__selfcheck, xoá tay trong Table Editor.');
+    console.log('  → còn model __selfcheck, xoá tay trong Table Editor.');
   }
 
   console.log(failed ? `\n✖ ${failed} mục chưa đạt.` : '\n✔ Supabase sẵn sàng. Mở index_public.html để kiểm tra giao diện.');
