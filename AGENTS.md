@@ -34,7 +34,8 @@ Run locally by opening `index.html` (or `python -m http.server`). Append `?db=lo
 - Permissions are checked with `can(perm)` / `canOn(perm, co)` against `PERMS`/`PERM_LOCKS` in `constants.js`. Line scope is checked with `inScope(lineId)`.
 
 ## Conventions observed
-- UI strings are written in Vietnamese (using `Chuyển đổi` / `chuyển đổi` in `index.html` and `I18N_ROWS`). Translations come from `I18N_ROWS` in `src/core/i18n-rows.js` as rows of `[vi, en, ko]` with `{0}` placeholders. Add a row for every new string.
+- UI strings are written in Vietnamese (using `Chuyển đổi` / `chuyển đổi` and Lean Manufacturing terms in `Tổng quan` / `Chuyển đổi` tabs, with `I18N_ROWS` updated to match). Translations come from `I18N_ROWS` in `src/core/i18n-rows.js` as rows of `[vi, en, ko]` with `{0}` placeholders. Add a row for every new string.
+- `FilterBar` in `index.html` uses `.inp.sm` across 7 filters (`Từ ngày`, `Đến ngày`, `Xưởng`, `Chuyền`, `Model`, `Loại`, `Trạng thái`) with a 2-column mobile grid.
 - Components use the `html\`...\`` tagged template (htm), not JSX. Dialogs use `ask({title, fields})`, never `confirm`/`prompt`. Feedback uses `toast(msg,'ok'|'bad')`.
 - Script headers are Vietnamese `/* ==== */` banners that include a `Chạy:` usage line. Edited copies are kept as `*_edited.*` next to the originals.
 - Commit messages are short, often prefixed `SMED: ` (e.g. `SMED: fix mobile responsiveness (...)`).
