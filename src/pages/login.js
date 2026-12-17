@@ -1,7 +1,13 @@
 const LOCK_KEY='smed.lock.v1';
+const LOGIN_ROLE_VI = {admin:'Quản trị hệ thống', leader:'Tổ trưởng', prod:'VSM', qa:'QA (Chất lượng)', material:'Thí công', ie:'Lean IE', tech:'Bảo Trì', lean:'Quản lý Lean (cũ)', operator:'Công nhân (cũ)', mgmt:'Ban giám đốc (cũ)'};
 function Login(){
   const users=(Store.config?.users||[]).filter(u=>u.active!==false);
-  const [sel,setSel]=useState(null); const [pin,setPin]=useState(''); const [q,setQ]=useState(''); const [err,setErr]=useState('');
+  const [sel,setSel]=useState(null); const [pin,setPin]=useState(''); const [q,setQ]=useState(''); const [bld,setBld]=useState(''); const [err,setErr]=useState('');
+  const roleVi = r => LOGIN_ROLE_VI[r] || ROLES[r] || r;
+  const lineBld = useMemo(()=>Object.fromEntries((Store.config?.lines||[]).map(l=>[l.id, l.building||''])), [Store.config?.lines]);
+  const blds = useMemo(()=>[...new Set((Store.config?.lines||[]).map(l=>l.building).filter(Boolean))].sort(), [Store.config?.lines]);
+  const activeBld = bld || blds[0] || '';
+  const inBld = u => !activeBld || (u.lines||[]).includes('*') || (u.lines||[]).some(id=>lineBld[id]===activeBld);
   const lock=(()=>{ try{ return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}'); }catch(e){ return {}; } })();
   const tryPin=async(p)=>{
     const u=sel; const l=lock[u.id]||{n:0,until:0};
@@ -11,18 +17,19 @@ function Login(){
     else { l.n++; if(l.n>=5){ l.until=Date.now()+60000; l.n=0; } lock[u.id]=l; try{localStorage.setItem(LOCK_KEY,JSON.stringify(lock));}catch(e){} setErr('PIN không đúng.'); setPin(''); }
   };
   const press=d=>{ setErr(''); const p=(pin+d).slice(0,8); setPin(p); };
-  const list=users.filter(u=>!q || (u.name+' '+ROLES[u.role]+' '+(u.code||'')).toLowerCase().includes(q.toLowerCase()));
+  const list=users.filter(u=>inBld(u) && (!q || (u.name+' '+roleVi(u.role)+' '+(ROLES[u.role]||'')+' '+(u.code||'')).toLowerCase().includes(q.toLowerCase())));
   return html`<div class="login"><div class="login-card">
-    <div class="row-sb"><div class="row"><div class="brand-mark">SMED</div><div><h2>${Store.config?.site?.name||'SMED'}</h2><div class="muted small">Quản lý đổi model chuyền may · đăng nhập cá nhân</div></div></div><${LangPicker}/></div>
+    <div class="row"><div class="brand-mark">SMED</div><div><h2>${Store.config?.site?.name||'SMED'}</h2><div class="muted small">Quản lý đổi model chuyền may · đăng nhập cá nhân</div></div></div>
+    <div class="row-sb">${!sel && blds.length>1?html`<div class="seg" role="group" aria-label="Xưởng">${blds.map(b=>html`<button type="button" class=${activeBld===b?'on':''} onClick=${()=>setBld(b)}>${`Xưởng ${b}`}</button>`)}</div>`:html`<span></span>`}<${LangPicker}/></div>
     ${Store.seedNewer?html`<div class="note warn small col" style="gap:8px"><span>File này chứa dữ liệu đóng gói mới hơn (${fmtDTs(Store.seedInfo.at)}). Thiết bị đang dùng dữ liệu cũ hơn.</span><button class="btn btn-sm btn-primary" onClick=${async()=>{ const r=await ask({title:'Nạp dữ liệu đóng gói', danger:true, okText:'Nạp dữ liệu', body:'Dữ liệu trên thiết bị này sẽ được thay bằng dữ liệu đóng gói trong file. Thay đổi chưa sao lưu trên thiết bị sẽ mất.'}); if(r){ Store.applySeed(); toast('Đã nạp dữ liệu đóng gói','ok'); } }}>Nạp dữ liệu đóng gói</button></div>`:''}
     ${!sel ? html`
       <input class="inp" id="lg-q" placeholder="Tìm tên, mã nhân viên hoặc vai trò…" value=${q} onInput=${e=>setQ(e.target.value)}/>
       <div class="col" style="gap:6px;max-height:52vh;overflow:auto">
-        ${list.map(u=>html`<button class="btn" style="justify-content:space-between;min-height:48px" onClick=${()=>{setSel(u);setPin('');setErr('');}}><span>${u.name}${u.code?html` <span class="faint mono small">${u.code}</span>`:''}</span><span class="row"><${Demo} on=${u.isDemo}/><span class="tag">${ROLES[u.role]}</span></span></button>`)}
+        ${list.map(u=>html`<button class="btn" style="justify-content:space-between;min-height:48px" onClick=${()=>{setSel(u);setPin('');setErr('');}}><span>${u.name}${u.code?html` <span class="faint mono small">${u.code}</span>`:''}</span><span class="row"><${Demo} on=${u.isDemo}/><span class="tag">${roleVi(u.role)}</span></span></button>`)}
         ${!list.length?html`<div class="muted small">Không tìm thấy người dùng.</div>`:''}
       </div>`
     : html`
-      <div class="row-sb"><div><div class="eyebrow">Đăng nhập</div><b style="font-size:16px">${sel.name}</b> <span class="tag">${ROLES[sel.role]}</span></div><button class="btn btn-sm" onClick=${()=>setSel(null)}>Đổi người</button></div>
+      <div class="row-sb"><div><div class="eyebrow">Đăng nhập</div><b style="font-size:16px">${sel.name}</b> <span class="tag">${roleVi(sel.role)}</span></div><button class="btn btn-sm" onClick=${()=>setSel(null)}>Đổi người</button></div>
       <div class="pin-dots" aria-label="PIN đã nhập">${Array.from({length:Math.max(4,pin.length)}).map((_,i)=>html`<i class=${i<pin.length?'f':''}></i>`)}</div>
       ${err?html`<div class="note bad small" role="alert">${err}</div>`:''}
       ${sel.isDemo?html`<div class="note small">Tài khoản demo – PIN: 1234</div>`:''}
