@@ -9,7 +9,7 @@ Web app (Vietnamese UI, i18n vi/en/ko) for managing model changeovers on shoe se
 - `supabase/schema.sql` — table `smed_docs(coll, id, data jsonb)`, recursive-merge RPC `smed_patch`, realtime, RLS.
 - `tools/` — split/build/sanitize/user-sync scripts. `tools/backups/*.json` are config snapshots written before user syncs.
 - `vercel.json` is just `{version, name}` (static). Do not add a catch-all route: it broke serving `.js` files before.
-- `HUONG_DAN_SU_DUNG.pdf` & `huong-dan-images/` — Vietnamese factory-floor user guide with highlighted step-by-step screenshots.
+- `HUONG_DAN_SU_DUNG.pdf` — Vietnamese factory-floor user guide with highlighted step-by-step screenshots.
 
 ## Commands (all verified in script headers)
 ```sh
@@ -34,7 +34,7 @@ Run locally by opening `index.html` (or `python -m http.server`). Append `?db=lo
 - Permissions are checked with `can(perm)` / `canOn(perm, co)` against `PERMS`/`PERM_LOCKS` in `constants.js`. Line scope is checked with `inScope(lineId)`.
 
 ## Conventions observed
-- UI strings are written in Vietnamese. Translations come from `I18N_ROWS` in `src/core/i18n-rows.js` as rows of `[vi, en, ko]` with `{0}` placeholders. Add a row for every new string.
+- UI strings are written in Vietnamese (using `Chuyển đổi` / `chuyển đổi` in `index.html` and `I18N_ROWS`). Translations come from `I18N_ROWS` in `src/core/i18n-rows.js` as rows of `[vi, en, ko]` with `{0}` placeholders. Add a row for every new string.
 - Components use the `html\`...\`` tagged template (htm), not JSX. Dialogs use `ask({title, fields})`, never `confirm`/`prompt`. Feedback uses `toast(msg,'ok'|'bad')`.
 - Script headers are Vietnamese `/* ==== */` banners that include a `Chạy:` usage line. Edited copies are kept as `*_edited.*` next to the originals.
 - Commit messages are short, often prefixed `SMED: ` (e.g. `SMED: fix mobile responsiveness (...)`).
