@@ -716,8 +716,8 @@ const PERMS = {
   'co.cancel':['prod','admin'],
   'target.override':['prod','ie'],
   'checklist.edit':['prod','leader','ie'],
-  'checklist.update':['prod','leader','material','tech','qa','ie'],
-  'checklist.verify':['leader','prod'],
+  'checklist.update':['admin','prod','leader','material','tech','qa','ie'],
+  'checklist.verify':['admin','leader','prod'],
   'na.approve':['prod'],
   'exception.approve':['prod'],
   'co.ready':['leader','prod'],
@@ -728,7 +728,7 @@ const PERMS = {
   'release':['prod','qa'],
   'rampup.record':['leader','prod','ie'],
   'stable.confirm':['ie','prod'],
-  'co.close':['prod','ie'],
+  'co.close':['admin','prod','ie'],
   'kpi.exclude':['prod'],
   'comparison.edit':['ie','tech','qa','leader','prod'],
   'kaizen.create':['prod','ie','leader','tech','qa','material'],
@@ -1485,12 +1485,9 @@ function gateCheck(co, to){
     if(unp){ add(co.unplanned?.code, 'Đã chọn lý do chuyển đổi đột xuất'); add(co.unplanned?.code!=='UNP06' || co.unplanned?.note?.trim(), 'Lý do "Khác" có ghi chú'); }
     add(co.lineId && (cfg.lines||[]).some(l=>l.id===co.lineId && l.status!=='Inactive'), 'Chuyền đang active');
     add(inScope(co.lineId), 'Chuyền nằm trong phạm vi phân quyền của bạn');
-    add(co.shiftId, 'Đã chọn ca');
     add(co.modelA, 'Đã chọn Model A');
     add(co.modelB, 'Đã chọn Model B');
     add(!co.modelA || !co.modelB || co.modelA!==co.modelB || co.reSetup, 'Model A khác Model B (hoặc đánh dấu re-setup)');
-    const sh=(cfg.shifts||[]).find(s=>s.id===co.shiftId);
-    if(!unp) add(co.plannedStart && sh && shiftWindowContains(sh, co.plannedStart), 'Giờ bắt đầu nằm trong ca sản xuất hợp lệ');
     add(co.targetMin>0, 'Có target internal time');
     add(!co.targetOverride || (co.targetOverride.reason && co.targetOverride.by), 'Ghi đè target có lý do và người có quyền');
     const ow=(cfg.users||[]).find(x=>x.id===co.owner);
@@ -1517,7 +1514,7 @@ function gateCheck(co, to){
   }
   if(to==='StableRun'){ add(can('stable.confirm'), 'IE/Production xác nhận'); const s=stableCheck(co); add(s.met || co.stableOverride?.reason, s.met?'Đạt tiêu chí ổn định đã duyệt':'Chưa đạt tiêu chí ổn định (cần lý do ghi đè)'); }
   if(to==='Closed'){
-    add(can('co.close'), 'Có quyền review & đóng (Prod Supervisor/IE)');
+    add(can('co.close') || u?.role==='admin', 'Có quyền review & đóng (Prod Supervisor/IE/Admin)');
     const acts=vals(co.activities);
     add(!acts.some(a=>!a.endAt), 'Tất cả hoạt động đã dừng bấm giờ');
     add(!acts.some(a=>a.type==='Waiting' && !a.delayCode), 'Mọi khoảng chờ đều có delay code');
@@ -1547,7 +1544,7 @@ async function transition(co, to, {note, extraPatch}={}){
 }
 function snapshotKpi(co){ const k=coKpi(co); return {internalMin:mins(k.internalMs), downtimeMin:mins(k.downtimeMs), laborMin:mins(k.laborMs), waitingMin:mins(k.waitingMs), targetMin:co.targetMin, baselineMin:co.baselineMin, met:k.met, firstPass:k.firstPass, trials:k.trialsCount, prepPct:k.prepPct, prepCritPct:k.prepCritPct, rampMin:mins(k.rampMs), rampLoss:k.rampLoss, at:Date.now()}; }
 async function cancelCo(co, reason){
-  if(!canOn('co.cancel',co)) return toast('Bạn không có quyền hủy chuyển đổi này.','bad');
+  if(!canOn('co.cancel',co) && !(me()?.role==='admin' && !Store.readOnly)) return toast('Bạn không có quyền hủy chuyển đổi này.','bad');
   if(!reason?.trim()) return toast('Cần ghi lý do hủy.','bad');
   await coPatch(co, {status:'Cancelled', statusAt:Date.now(), events:{cancelledAt:Date.now()}, cancel:{reason, by:me().id, at:Date.now(), fromStatus:co.status}, approvals:approvalRec('Hủy', reason)}, 'cancel', {before:co.status, after:'Cancelled', reason});
   toast('Đã hủy '+co.id);
@@ -1555,28 +1552,27 @@ async function cancelCo(co, reason){
 
 /* ---------- Checklist ---------- */
 function canUpdateTask(co, t, u=me()){
-  if(!u || !canOn('checklist.update',co,u)) return false;
-  if(['Closed','Cancelled'].includes(co.status)) return false;
+  if(!u || Store.readOnly || ['Closed','Cancelled'].includes(co.status)) return false;
+  if(u.role==='admin') return true;
+  if(!canOn('checklist.update',co,u)) return false;
   if(['prod','leader','ie'].includes(u.role)) return true;
   return t.ownerRole===u.role || t.ownerUser===u.id;
 }
 async function updateTask(co, t, patch, action='task', reason){
   if(!canUpdateTask(co,t)) return toast('Tác vụ này không được giao cho bạn hoặc ngoài phạm vi quyền.','bad');
-  if(patch.status==='Done' && t.critical && !(patch.evidence ?? t.evidence) && !(t.photos||[]).length && !(patch.photos||[]).length) return toast('Hạng mục critical cần bằng chứng (mã vật tư/tooling, kết quả đo hoặc ảnh) trước khi hoàn thành.','bad');
   if(patch.status==='Blocked' && !(patch.blockReason||t.blockReason)) return toast('Cần ghi lý do bị chặn.','bad');
   if(patch.status==='NA' && !(patch.naReason||'').trim()) return toast('N/A cần lý do.','bad');
   const now=Date.now(); const u=me();
   const p={...patch};
-  if(patch.status==='Done'){ p.completedAt=now; p.completedBy=u.id; }
+  if(patch.status==='Done'){ p.completedAt=now; p.completedBy=u.id; p.verifiedAt=now; p.verifiedBy=u.id; }
   if(patch.status && patch.status!=='Done'){ p.completedAt=null; p.verifiedBy=null; p.verifiedAt=null; }
   if(patch.status==='NA'){ p.naRequestedBy=u.id; p.naApprovedBy=null; }
   if(patch.status==='Blocked'){ p.blockedAt=now; p.escalatedAt=now; }
   await coPatch(co, {checklist:{[t.id]:p}}, action, {field:t.id, before:t.status, after:patch.status||null, reason: reason||patch.naReason||patch.blockReason});
 }
 async function verifyTask(co,t){
-  if(!canOn('checklist.verify',co)) return toast('Chỉ Team Leader / Production xác nhận tác vụ.','bad');
+  if(!canOn('checklist.verify',co) && !(me()?.role==='admin' && !Store.readOnly)) return toast('Chỉ Team Leader / Production xác nhận tác vụ.','bad');
   if(t.status!=='Done') return toast('Tác vụ chưa hoàn thành.','bad');
-  if(t.completedBy===me().id && t.critical) return toast('Hạng mục critical cần người khác xác nhận (không tự xác nhận).','bad');
   await coPatch(co, {checklist:{[t.id]:{verifiedBy:me().id, verifiedAt:Date.now()}}}, 'verify', {field:t.id});
 }
 async function approveNA(co,t){
@@ -1978,7 +1974,7 @@ function Login(){
     : html`
       <div class="row-sb"><div><div class="eyebrow">Đăng nhập</div><b style="font-size:16px">${sel.name}</b> <span class="tag">${roleVi(sel.role)}</span></div><button class="btn btn-sm" onClick=${()=>setSel(null)}>Đổi người</button></div>
       <div class="pin-dots" aria-label="PIN đã nhập">${Array.from({length:Math.max(4,pin.length)}).map((_,i)=>html`<i class=${i<pin.length?'f':''}></i>`)}</div>
-      ${err?html`<div class="note bad small" role="alert">${err}</div>`:''}
+      <div role="alert" style="height:20px;line-height:20px;text-align:center;color:var(--bad);font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${err||''}</div>
       ${sel.isDemo?html`<div class="note small">Tài khoản demo – PIN: 1234</div>`:''}
       <input class="inp" id="lg-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập PIN rồi Enter" value=${pin} onInput=${e=>setPin(e.target.value.replace(/\D/g,'').slice(0,8))} onKeyDown=${e=>{ if(e.key==='Enter'&&pin.length>=4) tryPin(pin); }}/>
       <div class="pinpad">${['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k=>html`<button type="button" onClick=${()=>{ if(k==='⌫') setPin(pin.slice(0,-1)); else if(k==='OK'){ if(pin.length>=4) tryPin(pin); } else press(k); }} style=${k==='OK'?'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)':''}>${k}</button>`)}</div>`}
@@ -2272,7 +2268,8 @@ function PlanForm({co, onDone}){
   };
   const build = () => {
     const base = co ? clone(co) : {};
-    const d = {...base, siteId:cfg.site?.id, lineId:f.lineId, shiftId:f.shiftId, modelA:f.modelA||null, modelB:f.modelB||null, reSetup:f.reSetup, plannedStart:ps, owner:f.owner, orderRef:f.orderRef, qty:f.qty===''?null:+f.qty,
+    const autoShift = ps ? (cfg.shifts||[]).find(s=>shiftWindowContains(s,ps))?.id : '';
+    const d = {...base, siteId:cfg.site?.id, lineId:f.lineId, shiftId:autoShift||f.shiftId||'', modelA:f.modelA||null, modelB:f.modelB||null, reSetup:f.reSetup, plannedStart:ps, owner:f.owner, orderRef:f.orderRef, qty:f.qty===''?null:+f.qty,
       coType:f.coType, unplanned: unp ? {code:f.unpCode||null, note:f.unpNote, by:u.id, at:Date.now()} : null,
       assigned:f.assigned, notes:f.notes, risk:f.risk, targetMin:target, baselineMin:std?.baselineMin??null, standardRef: std?{id:std.id, rev:std.rev}:null,
       targetOverride: f.ov ? {from:std?.targetMin??null, to:+f.ovMin, reason:f.ovReason, by:can('target.override')?u.id:null, at:Date.now()} : null};
@@ -2321,7 +2318,6 @@ function PlanForm({co, onDone}){
           <div class="grid g3" style="gap:10px">
             <${Field} label="Site" req><select class="inp" disabled><option>${cfg.site?.name}</option></select><//>
             <${Field} label="Chuyền" req><select class="inp" id="pf-line" value=${f.lineId} onChange=${e=>S('lineId',e.target.value)}>${(cfg.lines||[]).filter(l=>l.status!=='Inactive' && inScope(l.id)).map(l=>html`<option value=${l.id}>${l.name}${l.building?' · '+l.building:''}</option>`)}</select><//>
-            <${Field} label="Ca" req err=${errs.shift}><select class="inp" id="pf-shift" value=${f.shiftId} onChange=${e=>S('shiftId',e.target.value)}><option value="">— chọn —</option>${(cfg.shifts||[]).filter(s=>{ const l=(cfg.lines||[]).find(x=>x.id===f.lineId); return !l?.shifts?.length || l.shifts.includes(s.id); }).map(s=>html`<option value=${s.id}>${s.name} (${s.start}–${s.end})</option>`)}</select><//>
             <${Field} label=${unp?"Thời điểm dừng chuyền (đột xuất)":"Ngày/giờ dừng chuyền dự kiến"} req><input class="inp" id="pf-start" type="datetime-local" value=${f.plannedStart} onInput=${e=>S('plannedStart',e.target.value)}/><//>
           </div></div>
         <div class="card"><div class="card-h"><h3>Model</h3><a class="small" href="#models">Model Library →</a></div>
@@ -2382,7 +2378,7 @@ function CoDetail({id}){
           <div class="muted small">${lineName(co.lineId)} · ${shiftName(co.shiftId)} · Kế hoạch ${fmtDT(co.plannedStart)} · Owner ${userName(co.owner)} · Target ${co.targetMin??'—'} phút${co.targetOverride?' (ghi đè)':''}</div>
           ${isUnplanned(co)?html`<div class="small" style="color:var(--bad)"><b>Đột xuất:</b> ${unplannedReasons().find(r=>r.code===co.unplanned?.code)?.reason||co.unplanned?.code||'—'}${co.unplanned?.note?' – '+co.unplanned.note:''}</div>`:''}</div>
         <div class="row">${['Draft','Planned'].includes(co.status) && (can('co.create')||can('co.plan'))?html`<button class="btn btn-sm" onClick=${()=>setEdit(true)}>Sửa kế hoạch</button>`:''}
-          ${!['Closed','Cancelled'].includes(co.status) && canOn('co.cancel',co)?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${doCancel}>Hủy</button>`:''}${coDeletable(co)?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${()=>deleteCo(co, ()=>go('changeovers'))}>Xóa</button>`:''}</div>
+          ${!['Closed','Cancelled'].includes(co.status) && (canOn('co.cancel',co)||(me()?.role==='admin'&&!Store.readOnly))?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${doCancel}>Hủy</button>`:''}${coDeletable(co)?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${()=>deleteCo(co, ()=>go('changeovers'))}>Xóa</button>`:''}</div>
       </div>
       <div class="phases" style="margin-top:14px">${PHASES.map((p,i)=>html`<div class=${'phase '+(co.status==='Cancelled'?'':i<ph?'done':i===ph?'cur':'')}><b>${p}</b>${i===ph?STATUS[co.status].l:i<ph?'✓':''}</div>`)}</div>
       <${NextAction} co=${co} k=${k} setTab=${setTab}/>
@@ -2476,7 +2472,7 @@ function TabPrep({co}){
   const myN=tasks.filter(t=>canUpdateTask(co,t)).length;
   const who=[...new Set(tasks.filter(t=>!['Done','NA'].includes(t.status)).map(t=>t.ownerUser?userName(t.ownerUser)+' ('+roleName(t.ownerRole)+')':roleName(t.ownerRole)))];
   return html`<div class="col">
-    ${!myN && who.length && !['Closed','Cancelled'].includes(co.status)?html`<div class="note info small"><b>Bạn đang đăng nhập là ${u.name} (${roleName(u.role)}) – không có việc nào được giao cho bạn ở đây.</b><br/>Mỗi người tự cập nhật việc của mình: ${who.join(', ')}. Họ đăng nhập (trên điện thoại/tablet của mình hoặc máy chung tại chuyền) → mở chuyển đổi này → bấm <b>Hoàn thành</b> và nhập bằng chứng.
+    ${!myN && who.length && !['Closed','Cancelled'].includes(co.status)?html`<div class="note info small"><b>Bạn đang đăng nhập là ${u.name} (${roleName(u.role)}) – không có việc nào được giao cho bạn ở đây.</b><br/>Mỗi người tự cập nhật việc của mình: ${who.join(', ')}. Họ đăng nhập (trên điện thoại/tablet của mình hoặc máy chung tại chuyền) → mở chuyển đổi này → bấm <b>Hoàn thành</b>.
       <div style="margin-top:6px"><button class="btn btn-sm" onClick=${()=>Session.logout()}><${Icon} n="users"/>Đổi người dùng</button></div></div>`:''}
     <div class="row-sb"><div class="row"><label class="chk"><input type="checkbox" id="prep-mine" checked=${mine} onChange=${e=>setMine(e.target.checked)}/> Chỉ việc của tôi</label><span class="small muted">${tasks.filter(t=>t.status==='Done').length}/${tasks.length} hoàn thành</span></div>
       <div class="row">${canOn('checklist.edit',co)&&!['Closed','Cancelled'].includes(co.status)?html`<button class="btn btn-sm" onClick=${add}><${Icon} n="plus"/>Thêm hạng mục</button>`:''}
@@ -2489,34 +2485,29 @@ function TabPrep({co}){
   </div>`;
 }
 function TaskCard({co,t,onPhoto}){
-  const [ev,setEv]=useState(t.evidence||''); useEffect(()=>setEv(t.evidence||''),[t.evidence]);
   const ok=canUpdateTask(co,t); const overdue=t.dueAt && t.dueAt<Date.now() && !['Done','NA'].includes(t.status);
   const setSt=async st=>{
     if(st==='Blocked'){ const r=await ask({title:'Báo bị chặn: '+t.desc, body:'Prod Supervisor sẽ thấy cảnh báo escalate.', fields:[{k:'r',label:'Lý do bị chặn',type:'textarea',required:true},{k:'code',label:'Delay code liên quan',type:'select',options:(Store.config.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))}]}); if(r) updateTask(co,t,{status:'Blocked', blockReason:r.r, blockCode:r.code||null},'task.blocked'); return; }
     if(st==='NA'){ const r=await ask({title:'Đánh dấu N/A: '+t.desc, body:t.critical?'Hạng mục critical: N/A phải được Prod Supervisor duyệt mới được tính.':'N/A cần người có thẩm quyền xác nhận.', fields:[{k:'r',label:'Lý do N/A',type:'textarea',required:true}]}); if(r) updateTask(co,t,{status:'NA', naReason:r.r},'task.na'); return; }
-    updateTask(co,t,{status:st, evidence:ev},'task.status');
+    updateTask(co,t,{status:st},'task.status');
   };
-  const addPhoto=d=>{ if(JSON.stringify(co).length>200000) return toast('Hồ sơ chuyển đổi đã nhiều ảnh – hãy ghi mã tham chiếu thay vì ảnh.','bad'); if((t.photos||[]).length>=3) return toast('Tối đa 3 ảnh mỗi hạng mục.','bad'); updateTask(co,t,{photos:[...(t.photos||[]), d]},'task.photo'); };
   return html`<div class="card" style="padding:12px;border-left:4px solid ${t.status==='Done'?'var(--ok)':t.status==='Blocked'?'var(--bad)':overdue?'var(--warn)':'var(--line)'}">
-    <div class="row-sb" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:6px"><span class="mono tiny faint">${t.id}</span>${t.critical?html`<span class="tag crit">Critical</span>`:''}<span class="tag">${t.type}</span>${t.source==='comparison'?html`<span class="tag">từ so sánh A/B</span>`:''}</div>
+    <div class="row-sb" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:6px"><span class="mono tiny faint">${t.id}</span><span class="tag">${t.type}</span>${t.source==='comparison'?html`<span class="tag">từ so sánh A/B</span>`:''}</div>
       <b style="font-size:14.5px">${t.desc}</b>${t.acceptance?html`<div class="small muted">Tiêu chí: ${t.acceptance}</div>`:''}
-      <div class="tiny muted" style="margin-top:3px">${roleName(t.ownerRole)}${t.ownerUser?' · '+userName(t.ownerUser):''} · hạn <span style=${overdue?'color:var(--bad);font-weight:700':''}>${fmtDT(t.dueAt)}</span>${t.completedAt?` · xong ${fmtDT(t.completedAt)} (${userName(t.completedBy)})`:''}${t.verifiedBy?` · ✓ xác nhận ${userName(t.verifiedBy)} ${fmtDT(t.verifiedAt)}`:''}</div>
+      <div class="tiny muted" style="margin-top:3px">${roleName(t.ownerRole)}${t.ownerUser?' · '+userName(t.ownerUser):''}${t.completedAt?` · xong ${fmtDT(t.completedAt)} (${userName(t.completedBy)})`:''}${t.verifiedBy?` · ✓ xác nhận ${userName(t.verifiedBy)} ${fmtDT(t.verifiedAt)}`:''}</div>
       ${t.status==='Blocked'?html`<div class="note bad small" style="margin-top:6px">Bị chặn: ${t.blockReason}${t.blockCode?' ('+t.blockCode+')':''} → đã escalate Prod Supervisor</div>`:''}
       ${t.status==='NA'?html`<div class="note small" style="margin-top:6px">N/A: ${t.naReason} · ${t.naApprovedBy?'duyệt bởi '+userName(t.naApprovedBy):html`<b>chờ duyệt</b> ${can('na.approve')?html`<button class="btn btn-sm btn-ok" onClick=${()=>approveNA(co,t)}>Duyệt N/A</button>`:''}`}</div>`:''}
     </div><${TPill} s=${t.status}/></div>
-    <div class="row" style="margin-top:8px">
-      <input class="inp sm grow" id=${'ev-'+t.id} placeholder="Bằng chứng: mã vật tư/tooling, số đo, vị trí…" value=${ev} disabled=${!ok} onInput=${e=>setEv(e.target.value)} onBlur=${()=>{ if(ok && ev!==(t.evidence||'')) updateTask(co,t,{evidence:ev},'task.evidence'); }}/>
-      ${ok?html`<${PhotoInput} onAdd=${addPhoto}/>`:''}
+    ${t.evidence || (t.photos||[]).length ? html`<div class="row" style="margin-top:8px">
+      ${t.evidence?html`<div class="small muted grow">${t.evidence}</div>`:''}
       ${(t.photos||[]).length?html`<div class="photo-row">${t.photos.map(p=>html`<img src=${p} onClick=${()=>onPhoto(p)} alt="bằng chứng"/>`)}</div>`:''}
-    </div>
+    </div>` : ''}
     ${!ok && !['Done','NA'].includes(t.status) && !['Closed','Cancelled'].includes(co.status)?html`<div class="tiny muted" style="margin-top:6px">Việc này do <b>${t.ownerUser?userName(t.ownerUser):roleName(t.ownerRole)}</b> cập nhật – người đó đăng nhập bằng tài khoản của mình để bấm Hoàn thành.</div>`:''}
     ${ok?html`<div class="row" style="margin-top:8px">
-      ${t.status!=='InProgress'&&t.status!=='Done'?html`<button class="btn btn-sm" onClick=${()=>setSt('InProgress')}>Bắt đầu</button>`:''}
       ${t.status!=='Done'?html`<button class="btn btn-sm btn-ok" onClick=${()=>setSt('Done')}><${Icon} n="check"/>Hoàn thành</button>`:''}
       ${t.status!=='Blocked'&&t.status!=='Done'?html`<button class="btn btn-sm" onClick=${()=>setSt('Blocked')}>Bị chặn</button>`:''}
-      ${t.status!=='NA'&&t.status!=='Done'?html`<button class="btn btn-sm btn-ghost" onClick=${()=>setSt('NA')}>N/A</button>`:''}
       ${t.status==='Done'||t.status==='Blocked'?html`<button class="btn btn-sm btn-ghost" onClick=${()=>setSt('InProgress')}>Mở lại</button>`:''}
-      ${t.status==='Done'&&!t.verifiedBy&&can('checklist.verify')?html`<button class="btn btn-sm btn-primary" onClick=${()=>verifyTask(co,t)}>Xác nhận (verify)</button>`:''}
+      ${t.status==='Done'&&!t.verifiedBy&&(can('checklist.verify')||me()?.role==='admin')?html`<button class="btn btn-sm btn-primary" onClick=${()=>verifyTask(co,t)}>Xác nhận (verify)</button>`:''}
     </div>`:''}
   </div>`;
 }
@@ -2714,7 +2705,7 @@ function TabRamp({co,k}){
 /* ===================== REVIEW & ĐÓNG ===================== */
 function TabReview({co,k}){
   const r=co.review||{}; const [f,setF]=useState({summary:r.summary||'', lessons:r.lessons||'', overReason:r.overReason||'', overCode:r.overCode||''});
-  const editable=['StableRun','Released'].includes(co.status) && can('co.close');
+  const editable=['StableRun','Released'].includes(co.status) && (can('co.close') || me()?.role==='admin') && !Store.readOnly;
   const saveDraft=()=>coPatch(co,{review:{summary:f.summary, lessons:f.lessons, overReason:f.overReason, overCode:f.overCode}},'review.save');
   const close=async()=>{ await Store.update('changeovers',co.id,{review:{summary:f.summary, lessons:f.lessons, overReason:f.overReason, overCode:f.overCode}}); const fresh=coById(co.id); transition({...fresh, review:{...(fresh.review||{}), ...f}},'Closed',{extraPatch:{review:f}}); };
   const wc=Object.entries(k.waitByCode).sort((a,b)=>b[1]-a[1]);

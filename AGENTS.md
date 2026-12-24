@@ -6,7 +6,7 @@ Web app (Vietnamese UI, i18n vi/en/ko) for managing model changeovers on shoe se
 - `index.html` — the deployed app. It contains the CSS, vendored htmPreact, the i18n table and all app code in one inline `<script>`.
 - `supabase-config.js` (url + anon key), `supabase.min.js` (vendored supabase-js 2.118.0 UMD), `supabase-client.js` (adapter exposing `window.SMED_DB`). `index.html` loads them in that order before the app script.
 - `src/` — the same app script split into 38 classic (non-module) files: `core/`, `components/`, `pages/`, `boot.js`. The load order in `src/README.md` is mandatory: shared global scope, `boot.js` last.
-- `supabase/schema.sql` — table `smed_docs(coll, id, data jsonb)`, recursive-merge RPC `smed_patch`, realtime, RLS.
+- `supabase/schema.sql` — normalized relational tables (`smed_config`, `smed_users`, `smed_changeovers`, `smed_co_items`, `smed_audit_entries`, `smed_events`, etc.) exposed via the `smed_docs` view + `INSTEAD OF` trigger, RPCs `smed_set`/`smed_patch`/`smed_delete`, realtime on `smed_events`, and RLS.
 - `tools/` — split/build/sanitize/user-sync scripts. `tools/backups/*.json` are config snapshots written before user syncs.
 - `vercel.json` is just `{version, name}` (static). Do not add a catch-all route: it broke serving `.js` files before.
 - `HUONG_DAN_SU_DUNG.pdf` — Vietnamese factory-floor user guide with highlighted step-by-step screenshots.
@@ -39,7 +39,9 @@ Run locally by opening `index.html` (or `python -m http.server`). Append `?db=lo
 - Components use the `html\`...\`` tagged template (htm), not JSX. Dialogs use `ask({title, fields})`, never `confirm`/`prompt`. Feedback uses `toast(msg,'ok'|'bad')`.
 - Script headers are Vietnamese `/* ==== */` banners that include a `Chạy:` usage line. Edited copies are kept as `*_edited.*` next to the originals.
 - Commit messages are short, often prefixed `SMED: ` (e.g. `SMED: fix mobile responsiveness (...)`).
-- Login (`Login()` in `index.html` and `src/pages/login.js`) uses `LOGIN_ROLE_VI` for Vietnamese role tags (with `I18N_ROWS` entries for VI/EN/KO switching) and a plant (`building`) segmented filter derived from `Store.config.lines`.
+- Login (`Login()` in `index.html` and `src/pages/login.js`) uses `LOGIN_ROLE_VI` for Vietnamese role tags (with `I18N_ROWS` entries for VI/EN/KO switching) and a plant (`building`) segmented filter derived from `Store.config.lines`. Wrong-PIN error renders in a fixed-height (`20px`) `[role="alert"]` line under `.pin-dots` (not `.note.bad`) so `.pinpad` stays still.
+- Checklist & admin rules in `index.html` (`src/` has drifted): `PERMS` includes `'admin'` for `checklist.update`, `checklist.verify`, `co.close`, and `co.cancel`; `canUpdateTask`, `verifyTask`, `cancelCo`, `gateCheck('Closed')`, and `TabReview` also allow `admin` directly (still honoring `Store.readOnly`). `updateTask` drops the critical evidence/photo requirement and auto-verifies on `Done` (reopening clears `completedAt`, `verifiedBy`, `verifiedAt`); `verifyTask` allows self-verification; `TaskCard` removes evidence input and `<PhotoInput>` while showing legacy `t.evidence`/`t.photos` read-only.
+- Plan form (`#new` in `index.html`): `#pf-shift` (`Ca`) input and blocking shift checks in `gateCheck('Planned')` are removed; `shiftId` is auto-derived from `plannedStart` via `shiftWindowContains`.
 
 ## Pitfalls
 - **Real data leak:** `index.html` (tracked, deployed) currently has `window.SMED_SEED={...}` after `window.SMED_SEED=null;`, embedding 35 real users with PIN hashes. Run `tools/build-public.mjs` on it before committing or deploying. `.gitignore` covers `index_seed*.html`, `*.local.html`, `SMED_backup_*.json` and `.env` only.
@@ -48,4 +50,6 @@ Run locally by opening `index.html` (or `python -m http.server`). Append `?db=lo
 - RLS is open to `anon`: the anon key in `supabase-config.js` can read and write everything. Never put the service_role key in client files.
 - PostgREST max is 1000 rows (the adapter requests `.limit(5000)`). Realtime payloads are about 1 MB, so docs with many photos rely on 60 s polling.
 - `index_*backup.html` and `index_edited.html` in the root are manual snapshots, not build inputs.
+- **Live vs `?db=local` testing:** `?db=local` shares `localStorage` with `http://localhost:8080/index.html`, so calling `localStorage.clear()` wipes the live login session. Prefer testing against live Supabase (`mode: "cloud"`) when requested; deleting a temp CO via `smed_delete` cascades `smed_co_items` but leaves `smed_audit_entries` rows and emits `smed_events`.
+- **Browser tooling:** `chrome_devtools` MCP is hardcoded to Chrome's `DevToolsActivePort` and cannot attach to Brave (`Brave-Browser\User Data\DevToolsActivePort`, port `9222`); use a direct Node CDP script (click **Allow** in Brave's prompt).
 - In git-bash, native `node` doesn't resolve `/tmp`. Use `C:/...` paths for script files.
