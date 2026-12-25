@@ -218,6 +218,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:13px}
 .pulse{width:9px;height:9px;border-radius:50%;background:var(--c-int);display:inline-block;animation:pulse 1.2s infinite}
 .blink{--glow:var(--c-int);animation:glow 1.2s ease-in-out infinite}
 .act-tile.run.wait.blink{--glow:var(--c-wait)}
+.btn-primary.blink{--glow:var(--accent)}
+.btn-bad.blink{--glow:var(--bad)}
 @keyframes pulse{50%{opacity:.25}}
 @keyframes glow{0%,100%{box-shadow:inset 0 0 0 1px var(--glow),0 0 0 0 transparent}50%{box-shadow:inset 0 0 0 1px var(--glow),0 0 14px 2px color-mix(in srgb,var(--glow) 60%,transparent)}}
 @media (prefers-reduced-motion:reduce){.pulse,.blink{animation:none}.side{transition:none}}
@@ -776,7 +778,7 @@ const STATUS = {
 };
 const PHASES = ['Chuẩn bị','Thực hiện','Kiểm tra đôi đầu'];
 const ACTIVE_STATUSES = ['Planned','Preparing','Ready','InChangeover','AwaitingQuality','Rework','Released','StableRun'];
-const ACT_TYPES = {External:{l:'External',c:'t-ext',col:'var(--c-ext)'},Internal:{l:'Internal',c:'t-int',col:'var(--c-int)'},Waiting:{l:'Waiting',c:'t-wait',col:'var(--c-wait)'},Quality:{l:'Quality trial',c:'t-qa',col:'var(--c-qa)'},Rampup:{l:'Ramp-up',c:'t-ramp',col:'var(--c-ramp)'}};
+const ACT_TYPES = {External:{l:'External',c:'t-ext',col:'var(--c-ext)'},Internal:{l:'Internal',c:'t-int',col:'var(--c-int)'},Waiting:{l:'Chờ',c:'t-wait',col:'var(--c-wait)'},Quality:{l:'Kiểm tra QA',c:'t-qa',col:'var(--c-qa)'},Rampup:{l:'Ramp-up',c:'t-ramp',col:'var(--c-ramp)'}};
 const TASK_STATUS = {NotStarted:{l:'Chưa bắt đầu',c:'p-grey'},InProgress:{l:'Đang làm',c:'p-blue'},Done:{l:'Hoàn thành',c:'p-green'},Blocked:{l:'Bị chặn',c:'p-red'},NA:{l:'N/A',c:'p-grey'}};
 const CATEGORIES = ['Material','Machine','Tooling','People','Documents','Quality','Layout'];
 const CAT_VN = {Material:'Vật tư',Machine:'Máy',Tooling:'Tooling/cữ gá',People:'Nhân lực',Documents:'Tài liệu',Quality:'Chất lượng',Layout:'Layout'};
@@ -1485,35 +1487,35 @@ function gateCheck(co, to){
     if(unp) add(can('co.unplanned'), 'Có quyền tạo chuyển đổi đột xuất (Team Leader / Prod Supervisor)');
     else add(can('co.plan'), 'Người xác nhận có quyền lập kế hoạch (Prod Supervisor)');
     if(unp){ add(co.unplanned?.code, 'Đã chọn lý do chuyển đổi đột xuất'); add(co.unplanned?.code!=='UNP06' || co.unplanned?.note?.trim(), 'Lý do "Khác" có ghi chú'); }
-    add(co.lineId && (cfg.lines||[]).some(l=>l.id===co.lineId && l.status!=='Inactive'), 'Chuyền đang active');
+    add(co.lineId && (cfg.lines||[]).some(l=>l.id===co.lineId && l.status!=='Inactive'), 'Chuyền đang hoạt động');
     add(inScope(co.lineId), 'Chuyền nằm trong phạm vi phân quyền của bạn');
     add(co.modelA, 'Đã chọn Model A');
     add(co.modelB, 'Đã chọn Model B');
-    add(!co.modelA || !co.modelB || co.modelA!==co.modelB || co.reSetup, 'Model A khác Model B (hoặc đánh dấu re-setup)');
-    add(co.targetMin>0, 'Có target internal time');
-    add(!co.targetOverride || (co.targetOverride.reason && co.targetOverride.by), 'Ghi đè target có lý do và người có quyền');
+    add(!co.modelA || !co.modelB || co.modelA!==co.modelB || co.reSetup, 'Model A khác Model B (hoặc đánh dấu làm lại setup)');
+    add(co.targetMin>0, 'Có thời gian chuyển đổi mục tiêu (Internal)');
+    add(!co.targetOverride || (co.targetOverride.reason && co.targetOverride.by), 'Ghi đè Target có lý do và người có quyền');
     const ow=(cfg.users||[]).find(x=>x.id===co.owner);
-    add(ow && ow.active!==false, 'Chuyển đổi owner là người dùng đang active');
+    add(ow && ow.active!==false, 'Người phụ trách đang hoạt động');
     for(const r of (unp?['leader']:['leader','ie','tech','qa','material'])) add(co.assigned?.[r], `Đã phân công ${ROLES[r]}`);
   }
   if(to==='Preparing'){ add(can('checklist.edit')||can('co.plan'), 'Có quyền bắt đầu chuẩn bị'); add(vals(co.checklist).length>0, 'Checklist đã được tạo'); }
   if(to==='Ready'){
-    add(can('co.ready'), can('co.ready')?'Team Leader xác nhận sẵn sàng dừng':`Team Leader xác nhận sẵn sàng dừng – ${userName(co.assigned?.leader)} cần đăng nhập để bấm`);
+    add(can('co.ready'), can('co.ready')?'Tổ trưởng xác nhận sẵn sàng dừng':`Tổ trưởng xác nhận sẵn sàng dừng – ${userName(co.assigned?.leader)} cần đăng nhập để bấm`);
     const crit = vals(co.checklist).filter(t=>t.critical);
     const open = crit.filter(t=>!(t.status==='Done' || (t.status==='NA' && t.naApprovedBy)));
     const exc = co.exception?.approvedBy;
-    add(open.length===0 || exc, open.length ? `Còn ${open.length} hạng mục critical chưa xong${exc?' (đã có exception được duyệt)':''}` : 'Tất cả hạng mục critical đã hoàn tất');
+    add(open.length===0 || exc, open.length ? `Còn ${open.length} hạng mục quan trọng chưa xong${exc?' (đã có ngoại lệ được duyệt)':''}` : 'Tất cả hạng mục quan trọng đã hoàn tất');
   }
   if(to==='InChangeover') add(can('co.execute'), 'Có quyền thực hiện chuyển đổi');
   if(to==='Released'){
     const tr=vals(co.trials).filter(t=>t.decision).sort(by('seq')).pop();
-    add(can('release'), 'Có quyền release (Supervisor/QA)');
+    add(can('release'), 'Có quyền cho chạy (Giám sát/QA)');
     add(tr && tr.decision==='Pass', 'Lần thử gần nhất được QA Pass');
     add(!vals(co.trials).some(t=>!t.decision), 'Không còn mẫu thử đang chờ quyết định');
   }
-  if(to==='StableRun'){ add(can('stable.confirm'), 'IE/Production xác nhận'); const s=stableCheck(co); add(s.met || co.stableOverride?.reason, s.met?'Đạt tiêu chí ổn định đã duyệt':'Chưa đạt tiêu chí ổn định (cần lý do ghi đè)'); }
+  if(to==='StableRun'){ add(can('stable.confirm'), 'IE/Sản xuất xác nhận'); const s=stableCheck(co); add(s.met || co.stableOverride?.reason, s.met?'Đạt tiêu chí ổn định đã duyệt':'Chưa đạt tiêu chí ổn định (cần lý do ghi đè)'); }
   if(to==='Closed'){
-    add(can('co.close') || can('release') || u?.role==='admin', 'Có quyền đóng / release (Prod Supervisor/IE/QA/Admin)');
+    add(can('co.close') || can('release') || u?.role==='admin', 'Có quyền đóng / cho chạy (Giám sát/IE/QA/Admin)');
     if(co.status==='AwaitingQuality'){
       const tr=vals(co.trials).filter(t=>t.decision).sort(by('seq')).pop();
       add(tr && tr.decision==='Pass', 'Lần thử gần nhất được QA Pass');
@@ -1521,7 +1523,7 @@ function gateCheck(co, to){
     }
     const acts=vals(co.activities);
     add(!acts.some(a=>!a.endAt), 'Tất cả hoạt động đã dừng bấm giờ');
-    add(!acts.some(a=>a.type==='Waiting' && !a.delayCode), 'Mọi khoảng chờ đều có delay code');
+    add(!acts.some(a=>a.type==='Waiting' && !a.delayCode), 'Mọi khoảng chờ đều có mã lý do chờ');
   }
   return g;
 }
@@ -1538,13 +1540,6 @@ async function transition(co, to, {note, extraPatch}={}){
     Object.assign(patch, buildComparison(co));
     if(!vals(co.checklist).length) Object.assign(patch, buildChecklist(co));
     const sop = findSopFor(co.modelB); if(sop){ const r=effectiveSop(sop); const rk=Object.keys(sop.revisions||{}).find(k=>sop.revisions[k]===r); patch.refs = {...(patch.refs||{}), sop:{id:sop.id, rev:r.rev, revKey:rk}}; }
-  }
-  if(to==='Preparing'){
-    const cl={};
-    for(const t of vals(co.checklist)){
-      if(!['Done','NA','Blocked'].includes(t.status)) cl[t.id]={status:'InProgress', startedAt:t.startedAt||now};
-    }
-    if(Object.keys(cl).length) patch.checklist=cl;
   }
   if(to==='InChangeover'){
     if(!co.events?.readyAt) ev.readyAt=now;
@@ -1571,7 +1566,7 @@ async function transition(co, to, {note, extraPatch}={}){
 function snapshotKpi(co){ const k=coKpi(co); return {internalMin:mins(k.internalMs), downtimeMin:mins(k.downtimeMs), laborMin:mins(k.laborMs), waitingMin:mins(k.waitingMs), targetMin:co.targetMin, baselineMin:co.baselineMin, met:k.met, firstPass:k.firstPass, trials:k.trialsCount, prepPct:k.prepPct, prepCritPct:k.prepCritPct, rampMin:mins(k.rampMs), rampLoss:k.rampLoss, at:Date.now()}; }
 async function cancelCo(co, reason){
   if(!canOn('co.cancel',co) && !(me()?.role==='admin' && !Store.readOnly)) return toast('Bạn không có quyền hủy chuyển đổi này.','bad');
-  if(!reason?.trim()) return toast('Cần ghi lý do hủy.','bad');
+  if(!reason?.trim() && me()?.role!=='admin') return toast('Cần ghi lý do hủy.','bad');
   await coPatch(co, {status:'Cancelled', statusAt:Date.now(), events:{cancelledAt:Date.now()}, cancel:{reason, by:me().id, at:Date.now(), fromStatus:co.status}, approvals:approvalRec('Hủy', reason)}, 'cancel', {before:co.status, after:'Cancelled', reason});
   toast('Đã hủy '+co.id);
 }
@@ -1586,12 +1581,12 @@ function canUpdateTask(co, t, u=me()){
 }
 async function updateTask(co, t, patch, action='task', reason){
   if(!canUpdateTask(co,t)) return toast('Tác vụ này không được giao cho bạn hoặc ngoài phạm vi quyền.','bad');
-  if(patch.status==='Blocked' && !(patch.blockReason||t.blockReason)) return toast('Cần ghi lý do bị chặn.','bad');
-  if(patch.status==='NA' && !(patch.naReason||'').trim()) return toast('N/A cần lý do.','bad');
+  if(patch.status==='Blocked' && !(patch.blockReason||t.blockReason) && me()?.role!=='admin') return toast('Cần ghi lý do bị chặn.','bad');
+  if(patch.status==='NA' && !(patch.naReason||'').trim() && me()?.role!=='admin') return toast('N/A cần lý do.','bad');
   const now=Date.now(); const u=me();
   const p={...patch};
-  if(patch.status==='Done'){ const st=t.startedAt||co.events?.prepStartAt||now; p.startedAt=st; p.completedAt=now; p.durationMs=Math.max(0,now-st); p.completedBy=u.id; p.verifiedAt=now; p.verifiedBy=u.id; }
-  if(patch.status && patch.status!=='Done'){ p.completedAt=null; p.durationMs=null; p.verifiedBy=null; p.verifiedAt=null; if(patch.status==='InProgress' && !t.startedAt) p.startedAt=now; }
+  if(patch.status==='Done'){ p.completedAt=now; p.durationMs=null; p.completedBy=u.id; p.verifiedAt=now; p.verifiedBy=u.id; }
+  if(patch.status && patch.status!=='Done'){ p.completedAt=null; p.durationMs=null; p.verifiedBy=null; p.verifiedAt=null; }
   if(patch.status==='NA'){ p.naRequestedBy=u.id; p.naApprovedBy=null; }
   if(patch.status==='Blocked'){ p.blockedAt=now; p.escalatedAt=now; }
   await coPatch(co, {checklist:{[t.id]:p}}, action, {field:t.id, before:t.status, after:patch.status||null, reason: reason||patch.naReason||patch.blockReason});
@@ -1634,7 +1629,7 @@ async function editActivity(co, act, patch, reason){
   const timeChanged = ('startAt' in patch && patch.startAt!==act.startAt) || ('endAt' in patch && patch.endAt!==act.endAt);
   if(timeChanged){
     if(!can(closed?'time.edit.closed':'time.edit') || !inScope(co.lineId)) return toast(closed?'Sửa thời gian sau khi đóng cần quyền Prod Supervisor/Admin.':'Sửa thời gian cần quyền IE/Supervisor.','bad'), false;
-    if(!reason?.trim()) return toast('Sửa thời gian bắt buộc ghi lý do.','bad'), false;
+    if(!reason?.trim() && me()?.role!=='admin') return toast('Sửa thời gian bắt buộc ghi lý do.','bad'), false;
     if(patch.endAt && patch.startAt && patch.endAt<=patch.startAt) return toast('Giờ kết thúc phải sau giờ bắt đầu.','bad'), false;
   } else if(!canOn('co.execute',co) && !can('time.edit')) return toast('Bạn không có quyền sửa.','bad'), false;
   const p={...patch}; if(timeChanged){ p.manualEdit={by:me().id, at:Date.now(), reason}; }
@@ -1645,7 +1640,7 @@ async function editActivity(co, act, patch, reason){
 }
 async function deleteActivity(co, act, reason){
   if(!can(co.status==='Closed'?'time.edit.closed':'time.edit')) return toast('Xóa bản ghi thời gian cần quyền IE/Supervisor.','bad');
-  if(!reason?.trim()) return toast('Cần lý do.','bad');
+  if(!reason?.trim() && me()?.role!=='admin') return toast('Cần lý do.','bad');
   await coPatch(co, {activities:{[act.id]:{deleted:true, deletedBy:me().id, deletedReason:reason}}}, 'activity.delete', {field:act.id, before:act.name, reason});
 }
 
@@ -1685,6 +1680,7 @@ async function decideTrial(co, tr, {decision, note, checks, defects}){
   if(decision!=='Pass' && (tr.seq >= (alertCfg(co.lineId).maxTrials||3) || repeat)) patch.escalated = {at:now, reason: repeat?'Lỗi lặp lại':'Vượt giới hạn số lần thử'};
   await coPatch(co, patch, 'qa.decision', {field:tr.id, after:decision, reason:note});
   toast(`QA: ${decision} – lần thử ${tr.seq}`, decision==='Pass'?'ok':'bad');
+  if(decision==='Pass'){ return await transition(deepMerge(co, patch), 'Closed', {note:'QA Pass – tự động đóng chuyển đổi'}); }
 }
 async function addCorrection(co, tr, text){
   if(!canOn('co.execute',co) && !canOn('qa.decide',co)) return toast('Không có quyền.','bad');
@@ -1702,6 +1698,7 @@ async function addRamp(co, r){
 
 /* ---------- Xóa chuyển đổi ---------- */
 const coDeletable = (co, u=me()) => !!u && !Store.readOnly && inScope(co.lineId,u) && (
+  (u.role==='admin' && co.status==='Closed') ||
   (['Draft','Cancelled'].includes(co.status) && (can('co.cancel',u) || (co.status==='Draft' && co.createdBy===u.id))) || (co.isDemo && can('config.system',u)) );
 async function deleteCo(co, after){
   if(!coDeletable(co)){
@@ -1752,7 +1749,7 @@ function Modal({title, onClose, wide, children, footer}){
 
 /* Hộp thoại xác nhận / nhập lý do (thay cho confirm/prompt bị chặn trong artifact) */
 const Dialog = { cur:null, fns:new Set(),
-  open(opts){ return new Promise(res=>{ this.cur={...opts, res}; this.fns.forEach(f=>f()); }); },
+  open(opts){ const isAdm=me()?.role==='admin'; const fields=isAdm?(opts.fields||[]).filter(f=>!/^Lý do/i.test(String(f.label||'').trim())):opts.fields; return new Promise(res=>{ this.cur={...opts, fields, res}; this.fns.forEach(f=>f()); }); },
   close(v){ const c=this.cur; this.cur=null; this.fns.forEach(f=>f()); c&&c.res(v); } };
 const ask = (opts) => Dialog.open(opts);
 function DialogHost(){
@@ -2175,11 +2172,11 @@ function CoTable({list, compact, deletable}){
   if(isMobile()) return html`<div class="col" style="gap:8px">${list.map(c=>{ const k=coKpi(c,now); const bad=k.met===false||(k.running&&k.varianceMs>0); return html`<button class="m-card" onClick=${()=>go('co-'+c.id)}>
       <div class="row-sb"><b style="font-family:var(--f-display);font-size:17px">${lineName(c.lineId)}</b><${Pill} status=${c.status}/></div>
       <div><b>${modelLabel(c.modelA)}</b> → <b>${modelLabel(c.modelB)}</b> <${TypeTag} co=${c}/> <${Demo} on=${c.isDemo}/></div>
-      <div class="row-sb small muted"><span>${fmtDT(c.plannedStart)} · ${shiftName(c.shiftId)}</span><span class="num" style=${bad?'color:var(--bad);font-weight:700':''}>${k.internalMs!=null?fmtMin(k.internalMs)+' / '+(c.targetMin??'—')+' phút':'Mục tiêu '+(c.targetMin??'—')+' phút'}</span></div>
+      <div class="row-sb small muted"><span>${fmtDT(c.plannedStart)}</span><span class="num" style=${bad?'color:var(--bad);font-weight:700':''}>${k.internalMs!=null?fmtMin(k.internalMs)+' / '+(c.targetMin??'—')+' phút':'Mục tiêu '+(c.targetMin??'—')+' phút'}</span></div>
       <div class="row-sb"><span class="tiny faint mono">${c.id}</span>${deletable&&coDeletable(c)?html`<span role="button" tabindex="0" class="small" style="color:var(--bad);font-weight:600;padding:4px 8px" onClick=${e=>{ e.stopPropagation(); deleteCo(c); }}>Xóa</span>`:''}</div></button>`; })}</div>`;
-  return html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Chuyền · Ca</th><th>Model A → B</th><th>Kế hoạch</th>${compact?'':html`<th>Người phụ trách</th>`}<th>Trạng thái</th><th class="r">TG trong chuyền (phút)</th><th class="r">Mục tiêu</th>${compact?'':html`<th class="r">Đôi đầu</th>`}${deletable?html`<th></th>`:''}</tr></thead>
+  return html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>ID</th><th>Chuyền</th><th>Model A → B</th><th>Kế hoạch</th>${compact?'':html`<th>Người phụ trách</th>`}<th>Trạng thái</th><th class="r">TG trong chuyền (phút)</th><th class="r">Mục tiêu</th>${compact?'':html`<th class="r">Đôi đầu</th>`}${deletable?html`<th></th>`:''}</tr></thead>
   <tbody>${list.map(c=>{ const k=coKpi(c,now); return html`<tr class="click" onClick=${()=>go('co-'+c.id)}>
-    <td class="mono small">${c.id} <${TypeTag} co=${c}/> <${Demo} on=${c.isDemo}/></td><td>${lineName(c.lineId)}<div class="faint small">${shiftName(c.shiftId)}</div></td>
+    <td class="mono small">${c.id} <${TypeTag} co=${c}/> <${Demo} on=${c.isDemo}/></td><td>${lineName(c.lineId)}</td>
     <td><b>${modelLabel(c.modelA)}</b> → <b>${modelLabel(c.modelB)}</b></td><td class="num">${fmtDT(c.plannedStart)}</td>
     ${compact?'':html`<td>${userName(c.owner)}</td>`}<td><${Pill} status=${c.status}/></td>
     <td class="r num" style=${k.met===false||(k.running&&k.varianceMs>0)?'color:var(--bad);font-weight:700':''}>${fmtMin(k.internalMs)}</td><td class="r num">${c.targetMin??'—'}</td>
@@ -2345,14 +2342,10 @@ function PlanForm({co, onDone}){
           <${Field} label="Ghi chú"><textarea class="inp" id="pf-notes" value=${f.notes} onInput=${e=>S('notes',e.target.value)}></textarea><//></div>
       </div>
       <div class="col">
-        <div class="card"><div class="eyebrow">Target internal time</div>
-          <div style="font-family:var(--f-display);font-size:44px;font-weight:600;line-height:1.1" class="num">${target??'—'}<small style="font-size:18px" class="muted"> phút</small></div>
-          <div class="small muted">${std?html`Theo standard <span class="mono">${std.id}</span> rev ${std.rev} · baseline ${std.baselineMin??'—'} phút${std.note?html`<br/><span class="faint">${std.note}</span>`:''}`:'Chưa có standard được duyệt cho tổ hợp này'}</div>
-          <div class="sep" style="margin:10px 0"></div>
-          <label class="chk"><input type="checkbox" id="pf-ov" checked=${f.ov} disabled=${!can('target.override')} onChange=${e=>S('ov',e.target.checked)}/> Ghi đè target ${!can('target.override')?html`<span class="faint small">(cần quyền Prod Supervisor/IE)</span>`:''}</label>
+        <div class="card" style="padding:12px 14px"><div class="row-sb"><div class="eyebrow">Thời gian mục tiêu (Internal)</div><div class="num" style="font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1">${target??'—'}<small style="font-size:13px" class="muted"> phút</small></div></div>
+          <label class="chk small" style="margin-top:6px"><input type="checkbox" id="pf-ov" checked=${f.ov} disabled=${!can('target.override')} onChange=${e=>S('ov',e.target.checked)}/> Ghi đè Target</label>
           ${f.ov?html`<div class="col" style="margin-top:8px;gap:8px"><${Field} label="Target mới (phút)" req><input class="inp" id="pf-ovmin" type="number" min="1" value=${f.ovMin} onInput=${e=>S('ovMin',e.target.value)}/><//><${Field} label="Lý do ghi đè" req err=${errs.ov}><textarea class="inp" id="pf-ovr" value=${f.ovReason} onInput=${e=>S('ovReason',e.target.value)}></textarea><//></div>`:''}
         </div>
-        <div class="card"><h4 style="margin-bottom:8px">${unp?'Điều kiện tạo chuyển đổi đột xuất':'Điều kiện chuyển sang Planned'}</h4><${Gate} items=${preview}/></div>
         <div class="col" style="gap:8px">
           ${unp&&!co?html`<button class="btn btn-bad btn-xl" id="pf-confirm" onClick=${()=>save(true)} disabled=${!can('co.unplanned')}>Tạo & bắt đầu chuẩn bị ngay</button>`
             :html`<button class="btn btn-primary btn-xl" id="pf-confirm" onClick=${()=>save(true)} disabled=${!(unp?can('co.unplanned'):can('co.plan'))} title=${can('co.plan')?'':'Chỉ Prod Supervisor xác nhận kế hoạch'}>Lưu & xác nhận kế hoạch</button>`}
@@ -2373,51 +2366,52 @@ function CoDetail({id}){
   const defTab = {Draft:'overview',Planned:'prep',Preparing:'prep',Ready:'live',InChangeover:'live',AwaitingQuality:'qg',Rework:'qg',Released:'overview',StableRun:'overview',Closed:'overview',Cancelled:'overview'}[co.status];
   const t=tab||defTab; const setTab=v=>setTabS(v);
   const k=coKpi(co,now); const ph=STATUS[co.status].ph;
-  const tabs=[{v:'overview',l:'Tổng quan'},{v:'prep',l:'Chuẩn bị',n:`${vals(co.checklist).filter(x=>x.status==='Done').length}/${vals(co.checklist).length}`},{v:'live',l:'Thực hiện'},{v:'qg',l:'Quality Gate',n:vals(co.trials).length||null},{v:'hist',l:'Lịch sử & phê duyệt'}];
+  const tabs=[{v:'overview',l:'Tổng quan'},{v:'prep',l:'Chuẩn bị',n:`${vals(co.checklist).filter(x=>x.status==='Done').length}/${vals(co.checklist).length}`},{v:'live',l:'Thực hiện'},{v:'qg',l:'Kiểm tra đôi đầu',n:vals(co.trials).length||null},{v:'hist',l:'Lịch sử & phê duyệt'}];
   const doCancel=async()=>{ const r=await ask({title:'Hủy chuyển đổi '+co.id, danger:true, okText:'Hủy chuyển đổi', fields:[{k:'reason',label:'Lý do hủy',type:'textarea',required:true}]}); if(r) cancelCo(co, r.reason); };
   return html`<div class="col">
     <div class="row"><button class="btn btn-ghost btn-sm" onClick=${()=>go('changeovers')}><${Icon} n="back"/>Danh sách</button></div>
     <div class="card">
       <div class="row-sb" style="align-items:flex-start">
-        <div class="col" style="gap:4px"><div class="row"><span class="mono small muted">${co.id}</span><${Pill} status=${co.status}/><${TypeTag} co=${co}/><${Demo} on=${co.isDemo}/>${co.escalated?html`<span class="pill p-red">Escalation</span>`:''}${co.hold?html`<span class="pill p-violet">QA Hold</span>`:''}</div>
+        <div class="col" style="gap:4px"><div class="row"><span class="mono small muted">${co.id}</span><${Pill} status=${co.status}/><${TypeTag} co=${co}/><${Demo} on=${co.isDemo}/>${co.escalated?html`<span class="pill p-red">Cảnh báo vượt ngưỡng</span>`:''}${co.hold?html`<span class="pill p-violet">QA tạm giữ</span>`:''}</div>
           <h1>${modelLabel(co.modelA)} <span class="faint">→</span> ${modelLabel(co.modelB)}</h1>
-          <div class="muted small">${lineName(co.lineId)} · ${shiftName(co.shiftId)} · Kế hoạch ${fmtDT(co.plannedStart)} · Owner ${userName(co.owner)} · Target ${co.targetMin??'—'} phút${co.targetOverride?' (ghi đè)':''}</div>
+          <div class="muted small">${lineName(co.lineId)} · Kế hoạch ${fmtDT(co.plannedStart)} · Phụ trách ${userName(co.owner)} · Target ${co.targetMin??'—'} phút${co.targetOverride?' (ghi đè)':''}</div>
           ${isUnplanned(co)?html`<div class="small" style="color:var(--bad)"><b>Đột xuất:</b> ${unplannedReasons().find(r=>r.code===co.unplanned?.code)?.reason||co.unplanned?.code||'—'}${co.unplanned?.note?' – '+co.unplanned.note:''}</div>`:''}</div>
         <div class="row">${co.status==='Draft' && (can('co.create')||can('co.plan'))?html`<button class="btn btn-sm" onClick=${()=>setEdit(true)}>Sửa kế hoạch</button>`:''}
           ${!['Closed','Cancelled'].includes(co.status) && (canOn('co.cancel',co)||(me()?.role==='admin'&&!Store.readOnly))?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${doCancel}>Hủy</button>`:''}${coDeletable(co)?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${()=>deleteCo(co, ()=>go('changeovers'))}>Xóa</button>`:''}</div>
       </div>
-      <div class="phases" style="margin-top:14px">${PHASES.map((p,i)=>html`<div class=${'phase '+(co.status==='Cancelled'?'':i<ph?'done':i===ph?'cur':'')}><b>${p}</b>${i===ph?STATUS[co.status].l:i<ph?'✓':''}</div>`)}</div>
+      <div class="phases" style="margin-top:14px">${PHASES.map((p,i)=>html`<div class=${'phase '+(co.status==='Cancelled'?'':co.status==='Closed'||i<ph?'done':i===ph?'cur':'')}><b>${p}</b>${co.status==='Closed'||i<ph?'✓':i===ph?STATUS[co.status].l:''}</div>`)}</div>
       <${NextAction} co=${co} k=${k} tab=${t} setTab=${setTab}/>
     </div>
     <${Tabs} value=${t} onChange=${setTab} tabs=${tabs}/>
     ${t==='overview'?html`<${TabOverview} co=${co} k=${k} now=${now}/>`:''}
     ${t==='prep'?html`<${TabPrep} co=${co} now=${now} setTab=${setTab}/>`:''}
     ${t==='live'?html`<${TabLive} co=${co} k=${k} now=${now}/>`:''}
-    ${t==='qg'?html`<${TabQG} co=${co}/>`:''}
+    ${t==='qg'?html`<${TabQG} co=${co} onPass=${()=>setTab('overview')}/>`:''}
     ${t==='hist'?html`<${TabHistory} co=${co}/>`:''}
     ${edit?html`<${Modal} wide title="Sửa kế hoạch" onClose=${()=>setEdit(false)}><${PlanForm} co=${co} onDone=${()=>setEdit(false)}/><//>`:''}
   </div>`;
 }
 
 function NextAction({co, k, tab, setTab}){
-  const box=(title, gateTo, btn, onClick, extra)=>{ const g=gateTo?gateCheck(co,gateTo):[]; return html`<div class="row-sb" style="margin-top:14px;align-items:flex-start;gap:16px">
+  const box=(title, gateTo, btn, onClick, extra, btnCls='')=>{ const g=gateTo?gateCheck(co,gateTo):[]; const dis=g.length && !gateOk(g); return html`<div class="row-sb" style="margin-top:14px;align-items:flex-start;gap:16px">
     <div class="grow"><div class="eyebrow">Bước tiếp theo</div><b>${title}</b>${g.length?html`<div style="margin-top:6px"><${Gate} items=${g}/></div>`:''}${extra||''}</div>
-    ${btn?html`<button class="btn btn-primary btn-xl" disabled=${g.length && !gateOk(g)} onClick=${onClick}>${btn}</button>`:''}</div>`; };
+    ${btn?html`<button class=${'btn btn-primary btn-xl'+(btnCls && !dis?' '+btnCls:'')} disabled=${dis} onClick=${onClick}>${btn}</button>`:''}</div>`; };
   switch(co.status){
     case 'Draft': return box('Hoàn thiện thông tin bắt buộc và xác nhận kế hoạch','Planned','Xác nhận kế hoạch',()=>transition(co,'Planned'));
     case 'Planned':
     case 'Preparing': { const ts=vals(co.checklist); const done=ts.length>0 && ts.every(x=>x.status==='Done'||(x.status==='NA'&&x.naApprovedBy));
       return done
-        ? box('Đã hoàn tất checklist – bấm dừng chuyền để bắt đầu thực hiện', 'Ready', 'DỪNG CHUYỀN · BẮT ĐẦU', async()=>{ if(await transition(co,'InChangeover')) setTab('live'); })
-        : box('Hoàn tất hạng mục critical, rồi Team Leader xác nhận sẵn sàng','Ready','Sẵn sàng dừng chuyền',()=>transition(co,'Ready')); }
-    case 'Ready': return box('Dừng chuyền model A – thời điểm này là start event của internal time','InChangeover','DỪNG CHUYỀN · Bắt đầu',async()=>{ await transition(co,'InChangeover'); setTab('live'); });
-    case 'InChangeover': return box(`Đang chuyển đổi · ${fmtClock(k.internalMs)} / ${co.targetMin} phút. Hoàn tất setup → gửi mẫu thử cho QA`, null, 'Gửi mẫu thử lần '+(vals(co.trials).length+1), ()=>{ sendTrial(co); setTab('qg'); });
+        ? box('Đã hoàn tất checklist – bấm dừng chuyền để bắt đầu thực hiện', 'Ready', 'DỪNG CHUYỀN · BẮT ĐẦU', async()=>{ if(await transition(co,'InChangeover')) setTab('live'); }, null, 'blink')
+        : box('Hoàn tất hạng mục quan trọng, rồi Tổ trưởng xác nhận sẵn sàng','Ready','Sẵn sàng dừng chuyền',()=>transition(co,'Ready')); }
+    case 'Ready': return box('Dừng chuyền Model A – thời điểm này là mốc bắt đầu tính giờ Internal','InChangeover','DỪNG CHUYỀN · Bắt đầu',async()=>{ await transition(co,'InChangeover'); setTab('live'); }, null, 'blink');
+    case 'InChangeover': { const acts=vals(co.activities); const allDone=acts.length>0 && acts.every(a=>a.endAt);
+      return box(`Đang chuyển đổi · ${fmtClock(k.internalMs)} / ${co.targetMin} phút. Hoàn tất setup → gửi mẫu thử cho QA`, null, 'Gửi mẫu thử lần '+(vals(co.trials).length+1), ()=>{ sendTrial(co); setTab('qg'); }, null, allDone?'blink':''); }
     case 'AwaitingQuality': { const tr=vals(co.trials).sort(by('seq')).pop();
-      if(tr && tr.decision==='Pass') return box('QA đã Pass – Release sản xuất và đóng chuyển đổi','Closed','Release & đóng',async()=>{ await transition(co,'Closed'); setTab('overview'); });
-      return box(`Chờ QA quyết định mẫu thử lần ${tr?.seq||1} · đã chờ ${tr?fmtClock(Date.now()-tr.sentAt):''}`, null, can('qa.decide') && tab!=='qg'?'Mở Quality Gate':null, ()=>setTab('qg')); }
-    case 'Rework': return box('Mẫu chưa đạt – ghi hành động sửa và gửi thử lại (lịch sử fail được giữ nguyên)', null, 'Gửi mẫu thử lại', ()=>{ sendTrial(co); setTab('qg'); });
+      if(tr && tr.decision==='Pass') return box('QA đã Pass – cho chạy sản xuất và đóng chuyển đổi','Closed','Cho chạy & đóng',async()=>{ await transition(co,'Closed'); setTab('overview'); });
+      return box(`Chờ QA quyết định mẫu thử lần ${tr?.seq||1} · đã chờ ${tr?fmtClock(Date.now()-tr.sentAt):''}`, null, can('qa.decide') && tab!=='qg'?'Mở Kiểm tra đôi đầu':null, ()=>setTab('qg')); }
+    case 'Rework': return box('Mẫu chưa đạt – ghi hành động sửa và gửi thử lại (lịch sử lỗi được giữ nguyên)', null, 'Gửi mẫu thử lại', ()=>{ sendTrial(co); setTab('qg'); });
     case 'Released':
-    case 'StableRun': return box('Đã release sản xuất – xác nhận đóng chuyển đổi','Closed','Đóng chuyển đổi',async()=>{ await transition(co,'Closed'); setTab('overview'); });
+    case 'StableRun': return box('Đã cho chạy sản xuất – xác nhận đóng chuyển đổi','Closed','Đóng chuyển đổi',async()=>{ await transition(co,'Closed'); setTab('overview'); });
     case 'Closed': return html`<div class="note ok" style="margin-top:14px">Đã đóng ${fmtDT(co.events?.closedAt)} bởi ${userName(co.review?.closedBy)}. ${co.review?.editedAfterClose?'Có chỉnh sửa thời gian sau khi đóng (xem lịch sử).':''}</div>`;
     case 'Cancelled': return html`<div class="note" style="margin-top:14px">Đã hủy ${fmtDT(co.cancel?.at)} bởi ${userName(co.cancel?.by)} · Lý do: ${co.cancel?.reason}</div>`;
   }
@@ -2426,17 +2420,17 @@ function NextAction({co, k, tab, setTab}){
 
 function KpiGrid({co,k}){
   const items=[
-    ['Internal time', fmtMin(k.internalMs), 'phút', k.running?'đang chạy':(k.end?'đến '+(Store.config.kpi?.endEvent==='release'?'release':'QA pass'):'')],
+    ['Thời gian chuyển đổi (Internal)', fmtMin(k.internalMs), 'phút', k.running?'đang chạy':(k.end?'đến '+(Store.config.kpi?.endEvent==='release'?'khi cho chạy':'QA Pass'):'')],
     ['Target', co.targetMin??'—', 'phút', k.varianceMs!=null?`chênh ${k.varianceMs>0?'+':''}${fmtMin(k.varianceMs)}′`:''],
-    ['Chuẩn bị trước dừng', k.prepPct!=null?Math.round(k.prepPct):'—', '%', `critical ${k.prepCritPct!=null?Math.round(k.prepCritPct):'—'}% · thường ${k.prepNonPct!=null?Math.round(k.prepNonPct):'—'}%`],
-    ['First pair', k.firstPass==null?'—':k.firstPass?'Pass':'Fail', '', `${k.trialsCount} lần thử`],
+    ['Chuẩn bị trước dừng', k.prepPct!=null?Math.round(k.prepPct):'—', '%', `quan trọng ${k.prepCritPct!=null?Math.round(k.prepCritPct):'—'}% · thường ${k.prepNonPct!=null?Math.round(k.prepNonPct):'—'}%`],
+    ['Đôi đầu tiên', k.firstPass==null?'—':k.firstPass?'Pass':'Fail', '', `${k.trialsCount} lần thử`],
   ];
   return html`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${items.map(([l,v,u,d])=>html`<div class="note" style="background:var(--surface-2)"><div class="eyebrow">${l}</div><div style="font-family:var(--f-display);font-size:26px;font-weight:600" class="num">${v}<small class="muted" style="font-size:13px"> ${u}</small></div><div class="tiny muted">${d}</div></div>`)}</div>`;
 }
 
 function TabOverview({co,k,now}){
   const ev=co.events||{};
-  const evs=[['plannedAt','Kế hoạch xác nhận'],['prepStartAt','Bắt đầu chuẩn bị'],['readyAt','Sẵn sàng đổi'],['lineStopAt','Dừng chuyền (start event)'],['firstTrialAt','Gửi mẫu thử đầu'],['firstPairApprovedAt','First pair được QA duyệt'],['releasedAt','Release sản xuất'],['closedAt','Đóng chuyển đổi'],['cancelledAt','Hủy']].filter(([key])=>ev[key]);
+  const evs=[['plannedAt','Kế hoạch xác nhận'],['prepStartAt','Bắt đầu chuẩn bị'],['readyAt','Sẵn sàng đổi'],['lineStopAt','Dừng chuyền (mốc bắt đầu)'],['firstTrialAt','Gửi mẫu thử đầu'],['firstPairApprovedAt','Đôi đầu tiên được QA duyệt'],['releasedAt','Cho chạy sản xuất'],['closedAt','Đóng chuyển đổi'],['cancelledAt','Hủy']].filter(([key])=>ev[key]);
   const mB=revOf(co.refs?.modelB?.id, co.refs?.modelB?.revKey);
   const [note,setNote]=useState(''); const [pv,setPv]=useState(null);
   const addNote=async(photo)=>{ if(!note.trim() && !photo) return; if(photo && JSON.stringify(co).length>200000) return toast('Hồ sơ đã nhiều ảnh – lưu thêm ảnh ở hệ thống tài liệu và ghi mã tham chiếu.','bad'); const id=uid('AT'); await coPatch(co,{attachments:{[id]:{id, type:photo?'photo':'note', data:photo||null, caption:note, by:me().id, at:Date.now()}}},'attachment',{after:note||'ảnh'}); setNote(''); };
@@ -2445,8 +2439,8 @@ function TabOverview({co,k,now}){
     <div class="card"><div class="card-h"><h3>Mốc thời gian</h3></div>
         ${evs.length?html`<dl class="kv">${evs.map(([key,l])=>html`<dt>${l}</dt><dd class="num">${fmtDTs(ev[key])}</dd>`)}</dl>`:html`<div class="muted small">Chưa có mốc nào.</div>`}
         <div class="sep" style="margin:10px 0"></div>
-        <dl class="kv"><dt>Model A rev</dt><dd>${co.refs?.modelA?.rev||'—'}</dd><dt>Model B rev</dt><dd>${co.refs?.modelB?.rev||'—'} ${mB?.effectiveFrom?html`<span class="faint">(hiệu lực ${mB.effectiveFrom})</span>`:''}</dd><dt>SOP</dt><dd>${co.refs?.sop?html`<a href=${'#sop-'+co.refs.sop.id}>${vals(Store.data.sops).find(s=>s.id===co.refs.sop.id)?.code||co.refs.sop.id}</a> rev ${co.refs.sop.rev}`:'—'}</dd><dt>Standard</dt><dd>${co.standardRef?`${co.standardRef.id} rev ${co.standardRef.rev}`:'—'}</dd><dt>Đơn hàng</dt><dd>${co.orderRef||'—'} ${co.qty?`· ${co.qty} đôi`:''}</dd><dt>Ghi chú</dt><dd>${co.notes||'—'}</dd></dl></div>
-    <div class="card"><div class="card-h"><h3>Timeline hoạt động</h3><div class="legend">${Object.values(ACT_TYPES).map(t=>html`<span><i style=${'background:'+t.col}></i>${t.l}</span>`)}</div></div><${Gantt} co=${co} now=${now}/></div>
+        <dl class="kv"><dt>Phiên bản Model A</dt><dd>${co.refs?.modelA?.rev||'—'}</dd><dt>Phiên bản Model B</dt><dd>${co.refs?.modelB?.rev||'—'} ${mB?.effectiveFrom?html`<span class="faint">(hiệu lực ${mB.effectiveFrom})</span>`:''}</dd><dt>SOP</dt><dd>${co.refs?.sop?html`<a href=${'#sop-'+co.refs.sop.id}>${vals(Store.data.sops).find(s=>s.id===co.refs.sop.id)?.code||co.refs.sop.id}</a> rev ${co.refs.sop.rev}`:'—'}</dd><dt>Tiêu chuẩn</dt><dd>${co.standardRef?`${co.standardRef.id} (phiên bản ${co.standardRef.rev})`:'—'}</dd><dt>Đơn hàng</dt><dd>${co.orderRef||'—'} ${co.qty?`· ${co.qty} đôi`:''}</dd><dt>Ghi chú</dt><dd>${co.notes||'—'}</dd></dl></div>
+    <div class="card"><div class="card-h"><h3>Dòng thời gian hoạt động</h3><div class="legend">${Object.values(ACT_TYPES).map(t=>html`<span><i style=${'background:'+t.col}></i>${t.l}</span>`)}</div></div><${Gantt} co=${co} now=${now}/></div>
     <div class="card"><div class="card-h"><h3>Ảnh, video & ghi chú</h3></div>
       <div class="row" style="margin-bottom:10px"><input class="inp grow" id="ov-note" placeholder="Ghi chú hoặc chú thích ảnh / mã video, tài liệu…" value=${note} onInput=${e=>setNote(e.target.value)}/><button class="btn" onClick=${()=>addNote(null)}>Thêm ghi chú</button><${PhotoInput} onAdd=${d=>addNote(d)} label="Thêm ảnh"/></div>
       <div class="col" style="gap:6px">${vals(co.attachments).sort((a,b)=>b.at-a.at).map(a=>html`<div class="row small" style="align-items:flex-start">${a.data?html`<img src=${a.data} style="width:64px;height:64px;object-fit:cover;border-radius:5px;cursor:zoom-in" onClick=${()=>setPv(a.data)} alt=${a.caption||'ảnh'}/>`:''}<div class="grow"><b>${userName(a.by)}</b> <span class="faint">${fmtDT(a.at)}</span><br/>${a.caption}</div></div>`)}
@@ -2460,10 +2454,10 @@ function TabPrep({co,now,setTab}){
   const tasks=vals(co.checklist).sort(by('order')); const u=me();
   const [mine,setMine]=useState(false); const [pv,setPv]=useState(null);
   const list=mine?tasks.filter(t=>t.ownerUser===u.id||t.ownerRole===u.role):tasks;
-  const add=async()=>{ const r=await ask({title:'Thêm hạng mục chuẩn bị', okText:'Thêm', fields:[{k:'desc',label:'Mô tả điều kiện hoàn thành',required:true},{k:'cat',label:'Nhóm',type:'select',required:true,options:CATEGORIES.map(c=>({v:c,l:CAT_VN[c]}))},{k:'type',label:'Loại',type:'select',required:true,options:['External','Internal','Verification'].map(v=>({v,l:v}))},{k:'ownerRole',label:'Vai trò chịu trách nhiệm',type:'select',required:true,options:Object.entries(ROLES).map(([v,l])=>({v,l}))},{k:'critical',label:'Critical?',type:'select',options:[{v:'1',l:'Có'},{v:'',l:'Không'}]},{k:'acceptance',label:'Tiêu chí chấp nhận'}]}); if(r) addTask(co,{...r, critical:!!r.critical}); };
+  const add=async()=>{ const r=await ask({title:'Thêm hạng mục chuẩn bị', okText:'Thêm', fields:[{k:'desc',label:'Mô tả điều kiện hoàn thành',required:true},{k:'cat',label:'Nhóm',type:'select',required:true,options:CATEGORIES.map(c=>({v:c,l:CAT_VN[c]}))},{k:'type',label:'Loại',type:'select',required:true,options:[{v:'External',l:'External'},{v:'Internal',l:'Internal'},{v:'Verification',l:'Kiểm tra'}]},{k:'ownerRole',label:'Vai trò chịu trách nhiệm',type:'select',required:true,options:Object.entries(ROLES).map(([v,l])=>({v,l}))},{k:'critical',label:'Quan trọng?',type:'select',options:[{v:'1',l:'Có'},{v:'',l:'Không'}]},{k:'acceptance',label:'Tiêu chí chấp nhận'}]}); if(r) addTask(co,{...r, critical:!!r.critical}); };
   const exc=co.exception;
-  const reqExc=async()=>{ const r=await ask({title:'Yêu cầu exception cho hạng mục critical', body:'Exception cho phép sẵn sàng dừng chuyền khi còn hạng mục critical chưa xong. Cần Prod Supervisor duyệt.', fields:[{k:'reason',label:'Lý do & biện pháp kiểm soát rủi ro',type:'textarea',required:true}]}); if(r) coPatch(co,{exception:{reason:r.reason, requestedBy:u.id, requestedAt:Date.now(), approvedBy:null}},'exception.request',{reason:r.reason}); };
-  const apprExc=async()=>{ if(!canOn('exception.approve',co)) return toast('Chỉ Prod Supervisor duyệt exception.','bad'); if(exc.requestedBy===u.id) return toast('Không tự duyệt exception do chính mình yêu cầu.','bad'); await coPatch(co,{exception:{approvedBy:u.id, approvedAt:Date.now()}, approvals:approvalRec('Duyệt exception', exc.reason)},'exception.approve',{reason:exc.reason}); };
+  const reqExc=async()=>{ const r=await ask({title:'Yêu cầu ngoại lệ cho hạng mục quan trọng', body:'Ngoại lệ cho phép sẵn sàng dừng chuyền khi còn hạng mục quan trọng chưa xong. Cần Giám sát sản xuất duyệt.', fields:[{k:'reason',label:'Lý do & biện pháp kiểm soát rủi ro',type:'textarea',required:true}]}); if(r) coPatch(co,{exception:{reason:r.reason, requestedBy:u.id, requestedAt:Date.now(), approvedBy:null}},'exception.request',{reason:r.reason}); };
+  const apprExc=async()=>{ if(!canOn('exception.approve',co)) return toast('Chỉ Giám sát sản xuất duyệt ngoại lệ.','bad'); if(exc.requestedBy===u.id) return toast('Không tự duyệt ngoại lệ do chính mình yêu cầu.','bad'); await coPatch(co,{exception:{approvedBy:u.id, approvedAt:Date.now()}, approvals:approvalRec('Duyệt ngoại lệ', exc.reason)},'exception.approve',{reason:exc.reason}); };
   const myN=tasks.filter(t=>canUpdateTask(co,t)).length;
   const who=[...new Set(tasks.filter(t=>!['Done','NA'].includes(t.status)).map(t=>t.ownerUser?userName(t.ownerUser)+' ('+roleName(t.ownerRole)+')':roleName(t.ownerRole)))];
   return html`<div class="col">
@@ -2471,39 +2465,31 @@ function TabPrep({co,now,setTab}){
       <div style="margin-top:6px"><button class="btn btn-sm" onClick=${()=>Session.logout()}><${Icon} n="users"/>Đổi người dùng</button></div></div>`:''}
     <div class="row-sb"><div class="row"><label class="chk"><input type="checkbox" id="prep-mine" checked=${mine} onChange=${e=>setMine(e.target.checked)}/> Chỉ việc của tôi</label><span class="small muted">${tasks.filter(t=>t.status==='Done').length}/${tasks.length} hoàn thành</span></div>
       <div class="row">${canOn('checklist.edit',co)&&!['Closed','Cancelled'].includes(co.status)?html`<button class="btn btn-sm" onClick=${add}><${Icon} n="plus"/>Thêm hạng mục</button>`:''}</div></div>
-    ${exc?html`<div class=${'note '+(exc.approvedBy?'ok':'warn')}><b>Exception ${exc.approvedBy?'đã duyệt':'chờ duyệt'}</b> · ${exc.reason} · yêu cầu bởi ${userName(exc.requestedBy)}${exc.approvedBy?` · duyệt bởi ${userName(exc.approvedBy)} ${fmtDT(exc.approvedAt)}`:''}
-      ${!exc.approvedBy && can('exception.approve')?html` <button class="btn btn-sm btn-ok" onClick=${apprExc}>Duyệt exception</button>`:''}</div>`:''}
-    ${CATEGORIES.filter(c=>list.some(t=>t.cat===c)).map(c=>html`<div class="col" style="gap:8px"><h4 class="eyebrow" style="font-size:12px">${CAT_VN[c]}</h4>${list.filter(t=>t.cat===c).map(t=>html`<${TaskCard} co=${co} t=${t} now=${now} onPhoto=${setPv}/>`)}</div>`)}
-    ${!list.length?html`<${Empty} title="Không có hạng mục"><//>`:''}
+    ${exc?html`<div class=${'note '+(exc.approvedBy?'ok':'warn')}><b>Ngoại lệ ${exc.approvedBy?'đã duyệt':'chờ duyệt'}</b> · ${exc.reason} · yêu cầu bởi ${userName(exc.requestedBy)}${exc.approvedBy?` · duyệt bởi ${userName(exc.approvedBy)} ${fmtDT(exc.approvedAt)}`:''}
+      ${!exc.approvedBy && can('exception.approve')?html` <button class="btn btn-sm btn-ok" onClick=${apprExc}>Duyệt ngoại lệ</button>`:''}</div>`:''}
+    ${list.length?html`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${list.map(t=>html`<${TaskCard} co=${co} t=${t} now=${now} onPhoto=${setPv}/>`)}</div>`:html`<${Empty} title="Không có hạng mục"><//>`}
     ${pv?html`<${PhotoView} src=${pv} onClose=${()=>setPv(null)}/>`:''}
   </div>`;
 }
 function TaskCard({co,t,now,onPhoto}){
   const ok=canUpdateTask(co,t); const overdue=t.dueAt && t.dueAt<Date.now() && !['Done','NA'].includes(t.status);
-  const startAt = t.startedAt || (co.status==='Preparing' ? co.events?.prepStartAt : null);
-  const running = !!startAt && !['Done','NA','Blocked'].includes(t.status);
-  const durMs = t.status==='Done' ? (t.durationMs ?? (startAt && t.completedAt ? Math.max(0, t.completedAt-startAt) : null)) : null;
+  const done=t.status==='Done';
   const setSt=async st=>{
-    if(st==='Blocked'){ const r=await ask({title:'Báo bị chặn: '+t.desc, body:'Prod Supervisor sẽ thấy cảnh báo escalate.', fields:[{k:'r',label:'Lý do bị chặn',type:'textarea',required:true},{k:'code',label:'Delay code liên quan',type:'select',options:(Store.config.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))}]}); if(r) updateTask(co,t,{status:'Blocked', blockReason:r.r, blockCode:r.code||null},'task.blocked'); return; }
-    if(st==='NA'){ const r=await ask({title:'Đánh dấu N/A: '+t.desc, body:t.critical?'Hạng mục critical: N/A phải được Prod Supervisor duyệt mới được tính.':'N/A cần người có thẩm quyền xác nhận.', fields:[{k:'r',label:'Lý do N/A',type:'textarea',required:true}]}); if(r) updateTask(co,t,{status:'NA', naReason:r.r},'task.na'); return; }
+    if(st==='Blocked'){ const r=await ask({title:'Báo bị chặn: '+t.desc, body:'Giám sát sản xuất sẽ thấy cảnh báo vượt ngưỡng.', fields:[{k:'r',label:'Lý do bị chặn',type:'textarea',required:true},{k:'code',label:'Mã lý do chờ liên quan',type:'select',options:(Store.config.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))}]}); if(r) updateTask(co,t,{status:'Blocked', blockReason:r.r, blockCode:r.code||null},'task.blocked'); return; }
+    if(st==='NA'){ const r=await ask({title:'Đánh dấu N/A: '+t.desc, body:t.critical?'Hạng mục quan trọng: N/A phải được Giám sát sản xuất duyệt mới được tính.':'N/A cần người có thẩm quyền xác nhận.', fields:[{k:'r',label:'Lý do N/A',type:'textarea',required:true}]}); if(r) updateTask(co,t,{status:'NA', naReason:r.r},'task.na'); return; }
     updateTask(co,t,{status:st},'task.status');
   };
-  return html`<div class="card" style="padding:12px;border-left:4px solid ${t.status==='Done'?'var(--ok)':t.status==='Blocked'?'var(--bad)':overdue?'var(--warn)':'var(--line)'}">
-    <div class="row-sb" style="align-items:flex-start"><div class="grow"><div class="row" style="gap:6px"><span class="mono tiny faint">${t.id}</span>${running?html`<span class="mono small" style="color:var(--accent);font-weight:700"><span class="pulse" style="margin-right:4px"></span>${fmtClock(Math.max(0,(now||Date.now())-startAt))}</span>`:''}${durMs!=null?html`<span class="mono tiny muted">⏱ ${fmtClock(durMs)}</span>`:''}</div>
-      <b style="font-size:14.5px">${t.desc}</b>${t.acceptance?html`<div class="small muted">Tiêu chí: ${t.acceptance}</div>`:''}
-      <div class="tiny muted" style="margin-top:3px">${roleName(t.ownerRole)}${t.ownerUser?' · '+userName(t.ownerUser):''}${t.completedAt?` · xong ${fmtDT(t.completedAt)} (${userName(t.completedBy)})`:''}${t.verifiedBy?` · ✓ xác nhận ${userName(t.verifiedBy)} ${fmtDT(t.verifiedAt)}`:''}</div>
-      ${t.status==='Blocked'?html`<div class="note bad small" style="margin-top:6px">Bị chặn: ${t.blockReason}${t.blockCode?' ('+t.blockCode+')':''} → đã escalate Prod Supervisor</div>`:''}
-      ${t.status==='NA'?html`<div class="note small" style="margin-top:6px">N/A: ${t.naReason} · ${t.naApprovedBy?'duyệt bởi '+userName(t.naApprovedBy):html`<b>chờ duyệt</b> ${can('na.approve')?html`<button class="btn btn-sm btn-ok" onClick=${()=>approveNA(co,t)}>Duyệt N/A</button>`:''}`}</div>`:''}
-    </div><${TPill} s=${t.status}/></div>
-    ${t.evidence || (t.photos||[]).length ? html`<div class="row" style="margin-top:8px">
-      ${t.evidence?html`<div class="small muted grow">${t.evidence}</div>`:''}
-      ${(t.photos||[]).length?html`<div class="photo-row">${t.photos.map(p=>html`<img src=${p} onClick=${()=>onPhoto(p)} alt="bằng chứng"/>`)}</div>`:''}
-    </div>` : ''}
-    ${!ok && !['Done','NA'].includes(t.status) && !['Closed','Cancelled'].includes(co.status)?html`<div class="tiny muted" style="margin-top:6px">Việc này do <b>${t.ownerUser?userName(t.ownerUser):roleName(t.ownerRole)}</b> cập nhật – người đó đăng nhập bằng tài khoản của mình để bấm Hoàn thành.</div>`:''}
-    ${ok?html`<div class="row" style="margin-top:8px">
-      ${t.status!=='Done'?html`<button class="btn btn-sm btn-ok" onClick=${()=>setSt('Done')}><${Icon} n="check"/>Hoàn thành</button>`:''}
-      ${t.status==='Done'||t.status==='Blocked'?html`<button class="btn btn-sm btn-ghost" onClick=${()=>setSt('InProgress')}>Mở lại</button>`:''}
-    </div>`:''}
+  return html`<div class=${'act-tile'+(done?' done':'')} style=${t.status==='Blocked'?'border-color:var(--bad)':overdue?'border-color:var(--warn)':''}>
+    <div class="row-sb" style="align-items:flex-start;gap:6px"><b class="small" style="font-size:13.5px">${t.desc}</b><span class="tiny muted" style="flex-shrink:0">${CAT_VN[t.cat]||''}</span></div>
+    <div class="tiny muted">${roleName(t.ownerRole)}${t.ownerUser?' · '+userName(t.ownerUser):''}${t.acceptance?' · '+t.acceptance:''}</div>
+    ${t.status==='Blocked'?html`<div class="note bad tiny">Bị chặn: ${t.blockReason}${t.blockCode?' ('+t.blockCode+')':''}</div>`:''}
+    ${t.status==='NA'?html`<div class="note tiny">N/A: ${t.naReason} · ${t.naApprovedBy?'duyệt bởi '+userName(t.naApprovedBy):html`<b>chờ duyệt</b> ${can('na.approve')?html`<button class="btn btn-sm btn-ok" onClick=${()=>approveNA(co,t)}>Duyệt N/A</button>`:''}`}</div>`:''}
+    ${t.evidence || (t.photos||[]).length ? html`<div class="row">${t.evidence?html`<div class="tiny muted grow">${t.evidence}</div>`:''}${(t.photos||[]).length?html`<div class="photo-row">${t.photos.map(p=>html`<img src=${p} onClick=${()=>onPhoto(p)} alt="bằng chứng"/>`)}</div>`:''}</div>`:''}
+    <div class="row-sb" style="margin-top:auto">
+      ${done?html`<span class="tiny" style="color:var(--ok);font-weight:600">✓ Hoàn thành${t.completedAt?' · '+fmtTime(t.completedAt):''}</span>${ok?html`<button class="btn btn-sm btn-ghost" onClick=${()=>setSt('InProgress')}>Mở lại</button>`:''}`
+        :ok?html`<button class="btn btn-ok" style="width:100%;min-height:42px" onClick=${()=>setSt('Done')}><${Icon} n="check"/>Hoàn thành</button>`
+        :html`<${TPill} s=${t.status}/>`}
+    </div>
   </div>`;
 }
 
@@ -2545,20 +2531,20 @@ function TabLive({co,k,now}){
   const inExec=['InChangeover','AwaitingQuality','Rework'].includes(co.status);
   const lib = (sopRev?.steps?.length ? sopRev.steps.map((s,i)=>({id:'SOP'+(i+1), name:s.text, type:s.type||'Internal', stdMin:+s.stdMin||null, fromSop:true})) : (cfg.activityLibrary||[]))
     .filter(a=> pre ? a.type==='External' : true);
-  const startWait=async()=>{ const r=await ask({title:'Bắt đầu khoảng chờ', body:'Khoảng chờ được tính vào Waiting loss theo delay code (không cộng trùng khi chồng lấp).', fields:[{k:'code',label:'Delay code',type:'select',required:true,options:(cfg.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))},{k:'note',label:'Ghi chú (bắt buộc với OTH01)'}]}); if(!r) return; if(r.code==='OTH01' && !r.note.trim()) return toast('OTH01 bắt buộc ghi chú.','bad'); const d=(cfg.delayCodes||[]).find(x=>x.code===r.code); startActivity(co,{name:`Chờ: ${d?.reason||r.code}`, type:'Waiting', delayCode:r.code, comment:r.note}); };
+  const startWait=async()=>{ const r=await ask({title:'Bắt đầu khoảng chờ', body:'Khoảng chờ được tính vào thời gian chờ theo mã lý do chờ (không cộng trùng khi chồng lấp).', fields:[{k:'code',label:'Mã lý do chờ',type:'select',required:true,options:(cfg.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))},{k:'note',label:'Ghi chú (bắt buộc với OTH01)'}]}); if(!r) return; if(r.code==='OTH01' && !r.note.trim()) return toast('OTH01 bắt buộc ghi chú.','bad'); const d=(cfg.delayCodes||[]).find(x=>x.code===r.code); startActivity(co,{name:`Chờ: ${d?.reason||r.code}`, type:'Waiting', delayCode:r.code, comment:r.note}); };
   const stop=a=>stopActivity(co,a);
   const pct = k.targetMs ? k.internalMs/k.targetMs*100 : null; const ac=alertCfg(co.lineId);
   const tone = pct==null?'':pct>=(ac.overTargetPct||100)?'var(--bad)':pct>=(ac.warnTargetPct||80)?'var(--warn)':'var(--ok)';
   const runningOf = l => running.find(a=>(a.libId===l.id) || (!a.libId && a.name===l.name));
   return html`<div class="col">
-    ${co.status==='Ready'?html`<div class="card" style="text-align:center;padding:28px"><div class="eyebrow">Start event</div><h2 style="margin:6px 0 14px">Dừng sản xuất model ${modelLabel(co.modelA)} vì chuyển đổi</h2>
-      <button class="btn btn-bad btn-xl" style="min-height:84px;font-size:22px;padding:0 40px" disabled=${!ok} onClick=${()=>transition(co,'InChangeover')}><${Icon} n="stop" s=24/>DỪNG CHUYỀN · BẮT ĐẦU</button>
-      <div class="small muted" style="margin-top:10px">Timestamp ghi theo thiết bị · người thao tác: ${me().name}</div></div>`:''}
+    ${co.status==='Ready'?html`<div class="card" style="text-align:center;padding:28px"><div class="eyebrow">Mốc bắt đầu</div><h2 style="margin:6px 0 14px">Dừng sản xuất Model ${modelLabel(co.modelA)} để chuyển đổi</h2>
+      <button class=${'btn btn-bad btn-xl'+(ok?' blink':'')} style="min-height:84px;font-size:22px;padding:0 40px" disabled=${!ok} onClick=${()=>transition(co,'InChangeover')}><${Icon} n="stop" s=24/>DỪNG CHUYỀN · BẮT ĐẦU</button>
+      <div class="small muted" style="margin-top:10px">Thời điểm ghi theo thiết bị · người thao tác: ${me().name}</div></div>`:''}
     ${inExec||co.events?.lineStopAt?html`<div class="card"><div class="row-sb" style="align-items:flex-end">
-      <div><div class="eyebrow">Internal chuyển đổi time ${k.running?html`<span class="pulse"></span>`:''}</div><div class="big-clock" style=${'color:'+tone}>${fmtClock(k.internalMs)}</div>
+      <div><div class="eyebrow">Thời gian chuyển đổi (Internal) ${k.running?html`<span class="pulse"></span>`:''}</div><div class="big-clock" style=${'color:'+tone}>${fmtClock(k.internalMs)}</div>
         <div class="small muted">Target ${co.targetMin} phút · ${k.varianceMs!=null?(k.varianceMs>0?'vượt ':'còn ')+fmtClock(Math.abs(k.varianceMs)):''} · bắt đầu ${fmtTime(co.events?.lineStopAt)}</div></div>
       <div class="grid" style="grid-template-columns:repeat(3,minmax(90px,1fr));gap:8px">
-        <div class="note"><div class="eyebrow">Downtime</div><b class="num" style="font-size:18px">${fmtMin(k.downtimeMs)}′</b></div>
+        <div class="note"><div class="eyebrow">Dừng máy</div><b class="num" style="font-size:18px">${fmtMin(k.downtimeMs)}′</b></div>
         <div class="note"><div class="eyebrow">Giờ công</div><b class="num" style="font-size:18px">${fmtMin(k.laborMs)}′</b></div>
         <div class="note"><div class="eyebrow">Chờ</div><b class="num" style="font-size:18px;color:var(--warn)">${fmtMin(k.waitingMs)}′</b></div></div></div>
       ${pct!=null?html`<div class=${'bar '+(pct>=100?'bad':pct>=80?'warn':'')} style="height:10px;margin-top:12px"><i style=${`width:${Math.min(100,pct)}%`}></i></div>`:''}</div>`:''}
@@ -2566,71 +2552,71 @@ function TabLive({co,k,now}){
       ${sopRev?html`<div class="small muted" style="margin-bottom:8px">Theo SOP ${sop.code} rev ${sopRev.rev}</div>`:''}
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
         ${lib.map(l=>{ const r=runningOf(l); const doneActs=acts.filter(a=>a.endAt && ((a.libId===l.id)||(!a.libId&&a.name===l.name))); const doneN=doneActs.length; const doneMs=doneActs.reduce((s,a)=>s+Math.max(0,a.endAt-a.startAt),0); const isDone=!r && doneN>0;
-          return html`<div class=${'act-tile'+(r?' run blink':isDone?' done':'')} aria-disabled=${isDone?'true':null} style=${isDone?'pointer-events:none;opacity:.65':''}><div class="row-sb" style="align-items:flex-start"><b class="small" style="font-size:13.5px">${l.name}</b><span class=${'tiny '+(ACT_TYPES[l.type]?.c||'')}>${ACT_TYPES[l.type]?.l||l.type}</span></div>
-            <div class="row-sb tiny muted"><span>Chuẩn ${l.stdMin??'—'}′</span>${doneN?html`<span>✓ ${doneN} lần</span>`:''}</div>
+          return html`<div class=${'act-tile'+(r?' run blink':isDone?' done':'')} aria-disabled=${isDone?'true':null} style=${isDone?'pointer-events:none;opacity:.65':''}><b class="small" style="font-size:13.5px;line-height:1.35;flex:1">${l.name}</b>
+            <div class="row-sb tiny muted" style="margin-top:auto"><span class=${ACT_TYPES[l.type]?.c||''}>${ACT_TYPES[l.type]?.l||l.type}</span><span>Chuẩn ${l.stdMin??'—'}′${doneN?` · ✓ ${doneN}`:''}</span></div>
             ${r?html`<div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700;${r.stdMin && Date.now()-r.startAt>r.stdMin*60000?'color:var(--bad)':''}">${fmtClock(now-r.startAt)}</span><button class="btn btn-ok" onClick=${()=>stop(r)}><${Icon} n="check"/>Hoàn thành</button></div>`
                :isDone?html`<div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700;color:var(--ok)">${fmtClock(doneMs)}</span><span class="tiny" style="color:var(--ok);font-weight:600">✓ Hoàn thành</span></div>`
                :html`<button class="btn btn-ok" style="min-height:48px" onClick=${()=>startActivity(co,{libId:l.id, name:l.name, type:l.type, stdMin:l.stdMin})}><${Icon} n="play"/>Bắt đầu</button>`}</div>`; })}
       </div>
       ${running.filter(a=>!lib.some(l=>runningOf(l)===a)).length?html`<h4 style="margin:14px 0 8px">Đang chạy khác</h4><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${running.filter(a=>!lib.some(l=>runningOf(l)===a)).map(a=>html`<div class=${'act-tile run blink'+(a.type==='Waiting'?' wait':'')}><b class="small">${a.name}</b><div class="tiny muted">${ACT_TYPES[a.type]?.l}${a.delayCode?' · '+a.delayCode:''}${a.auto?' · tự động':''}</div><div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700">${fmtClock(now-a.startAt)}</span>${a.auto?'':html`<button class="btn btn-ok" onClick=${()=>stop(a)}><${Icon} n="check"/>Hoàn thành</button>`}</div></div>`)}</div>`:''}
     </div>`:''}
-    ${!ok && (inExec||pre)?html`<div class="note small">Bạn đang xem ở chế độ chỉ đọc (bấm giờ dành cho Team Leader, IE, Maintenance, Production).</div>`:''}
+    ${!ok && (inExec||pre)?html`<div class="note small">Bạn đang xem ở chế độ chỉ đọc (bấm giờ dành cho Tổ trưởng, IE, Bảo trì, Sản xuất).</div>`:''}
   </div>`;
 }
 function ActEdit({co,a,onClose}){
   const [f,setF]=useState({start:toLocalInput(a.startAt)+':'+pad(new Date(a.startAt).getSeconds()), end:a.endAt?toLocalInput(a.endAt)+':'+pad(new Date(a.endAt).getSeconds()):'', delayCode:a.delayCode||'', group:a.group||'', downtime:!!a.downtime, comment:a.comment||'', reason:''});
   const S=(k,v)=>setF({...f,[k]:v});
   const save=async()=>{ const p={startAt:fromLocalInput(f.start), endAt:f.end?fromLocalInput(f.end):null, delayCode:f.delayCode||null, group:f.group, downtime:f.downtime, comment:f.comment};
-    if(a.type==='Waiting' && !p.delayCode) return toast('Khoảng chờ bắt buộc có delay code.','bad');
+    if(a.type==='Waiting' && !p.delayCode) return toast('Khoảng chờ bắt buộc có mã lý do chờ.','bad');
     const okk=await editActivity(co,a,p,f.reason); if(okk) onClose(); };
   const del=async()=>{ const r=await ask({title:'Xóa bản ghi '+a.name, danger:true, okText:'Xóa', fields:[{k:'r',label:'Lý do',required:true}]}); if(r){ await deleteActivity(co,a,r.r); onClose(); } };
   const closed=co.status==='Closed';
   return html`<${Modal} title=${'Sửa: '+a.name} onClose=${onClose} footer=${html`${can(closed?'time.edit.closed':'time.edit')?html`<button class="btn btn-ghost" style="color:var(--bad);margin-right:auto" onClick=${del}>Xóa</button>`:''}<button class="btn" onClick=${onClose}>Hủy</button><button class="btn btn-primary" onClick=${save}>Lưu</button>`}>
-    ${closed?html`<div class="note warn small">Chuyển đổi đã đóng – sửa thời gian cần quyền Prod Supervisor/Admin, lý do và được lưu audit; KPI sẽ được tính lại.</div>`:html`<div class="note small">Thời gian tự ghi theo thiết bị. Sửa giờ cần quyền IE/Supervisor và lý do (audit log).</div>`}
+    ${closed?html`<div class="note warn small">Chuyển đổi đã đóng – sửa thời gian cần quyền Giám sát/Admin, lý do và được lưu nhật ký; KPI sẽ được tính lại.</div>`:html`<div class="note small">Thời gian tự ghi theo thiết bị. Sửa giờ cần quyền IE/Giám sát và lý do (nhật ký thay đổi).</div>`}
     <div class="grid g2" style="gap:10px">
       <${Field} label="Bắt đầu"><input class="inp" id="ae-s" type="datetime-local" step="1" value=${f.start} onInput=${e=>S('start',e.target.value)}/><//>
       <${Field} label="Kết thúc"><input class="inp" id="ae-e" type="datetime-local" step="1" value=${f.end} onInput=${e=>S('end',e.target.value)}/><//>
-      <${Field} label="Delay code"><select class="inp" id="ae-d" value=${f.delayCode} onChange=${e=>S('delayCode',e.target.value)}><option value="">—</option>${(Store.config.delayCodes||[]).map(d=>html`<option value=${d.code}>${d.code} – ${d.reason}</option>`)}</select><//>
+      <${Field} label="Mã lý do chờ"><select class="inp" id="ae-d" value=${f.delayCode} onChange=${e=>S('delayCode',e.target.value)}><option value="">—</option>${(Store.config.delayCodes||[]).map(d=>html`<option value=${d.code}>${d.code} – ${d.reason}</option>`)}</select><//>
       <${Field} label="Nhóm hoạt động song song"><input class="inp" id="ae-g" value=${f.group} onInput=${e=>S('group',e.target.value)} placeholder="VD: P1"/><//>
     </div>
-    <label class="chk"><input type="checkbox" checked=${f.downtime} onChange=${e=>S('downtime',e.target.checked)}/> Ảnh hưởng downtime</label>
+    <label class="chk"><input type="checkbox" checked=${f.downtime} onChange=${e=>S('downtime',e.target.checked)}/> Ảnh hưởng thời gian dừng máy</label>
     <${Field} label="Ghi chú / nguyên nhân / hành động"><textarea class="inp" id="ae-c" value=${f.comment} onInput=${e=>S('comment',e.target.value)}></textarea><//>
     <${Field} label="Lý do sửa thời gian" hint="Bắt buộc nếu thay đổi giờ bắt đầu/kết thúc"><input class="inp" id="ae-r" value=${f.reason} onInput=${e=>S('reason',e.target.value)}/><//>
   <//>`;
 }
 
 /* ===================== 4.6 QUALITY GATE ===================== */
-function TabQG({co}){
+function TabQG({co,onPass}){
   const trials=vals(co.trials).sort(by('seq'));
   const cur=trials.find(t=>!t.decision); const last=trials[trials.length-1];
   const rev=revOf(co.refs?.modelB?.id, co.refs?.modelB?.revKey); const qc=rev?.qcPoints||[];
   const [corr,setCorr]=useState('');
   return html`<div class="col">
-    ${co.escalated?html`<div class="note bad"><b>Escalation:</b> ${co.escalated.reason} – đã thông báo QA, Technical, Production (${fmtDT(co.escalated.at)}).</div>`:''}
-    ${!trials.length?html`<${Empty} title="Chưa gửi mẫu thử">Sau khi hoàn tất setup, Team Leader bấm "Gửi mẫu thử" ở tab Thực hiện.<//>`:''}
-    ${cur?html`<${TrialForm} co=${co} tr=${cur} qc=${qc}/>`:''}
+    ${co.escalated?html`<div class="note bad"><b>Cảnh báo vượt ngưỡng:</b> ${co.escalated.reason} – đã thông báo QA, Kỹ thuật, Sản xuất (${fmtDT(co.escalated.at)}).</div>`:''}
+    ${!trials.length?html`<${Empty} title="Chưa gửi mẫu thử">Sau khi hoàn tất setup, Tổ trưởng bấm "Gửi mẫu thử" ở tab Thực hiện.<//>`:''}
+    ${cur?html`<${TrialForm} co=${co} tr=${cur} qc=${qc} onPass=${onPass}/>`:''}
     ${co.status==='Rework' && last?html`<div class="card"><div class="card-h"><h3>Hành động sửa – lần thử ${last.seq}</h3></div>
       <div class="col" style="gap:6px">${vals(last.corrections).sort(by('at')).map(c=>html`<div class="small"><b>${userName(c.by)}</b> <span class="faint">${fmtTime(c.at)}</span> · ${c.action}</div>`)}</div>
       <div class="row" style="margin-top:10px"><input class="inp grow" id="qg-corr" placeholder="VD: chỉnh lại SPI máy 2 kim về 10 mũi/inch" value=${corr} onInput=${e=>setCorr(e.target.value)}/><button class="btn" onClick=${async()=>{ if(corr.trim()){ await addCorrection(co,last,corr.trim()); setCorr(''); } }}>Ghi hành động</button>
       <button class="btn btn-primary" disabled=${!canOn('co.execute',co)} onClick=${()=>{ if(!vals(last.corrections).length) return toast('Ghi ít nhất một hành động sửa trước khi thử lại.','bad'); sendTrial(co); }}>Gửi mẫu thử lại</button></div></div>`:''}
     ${trials.slice().reverse().filter(t=>t.decision).map(t=>html`<div class="card"><div class="row-sb"><div><b>Lần thử ${t.seq}</b> <span class="small muted">gửi ${fmtTime(t.sentAt)} · quyết định ${fmtTime(t.decidedAt)} · chờ ${fmtMin(t.decidedAt-t.sentAt)}′</span></div><span class=${'pill '+QA_DECISIONS[t.decision]}>${t.decision}</span></div>
       <div class="small" style="margin-top:6px">QA: <b>${userName(t.decidedBy)}</b> ${t.note?'· '+t.note:''}</div>
-      ${vals(t.defects).length?html`<div class="tbl-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Mã lỗi</th><th>Mô tả</th><th>Severity</th><th>Vị trí</th><th class="r">SL</th></tr></thead><tbody>${vals(t.defects).map(d=>html`<tr><td class="mono">${d.code}</td><td>${(Store.config.defectCodes||[]).find(x=>x.code===d.code)?.name||''}${d.note?html`<div class="tiny muted">${d.note}</div>`:''}</td><td>${d.severity}</td><td>${d.location}</td><td class="r">${d.qty}</td></tr>`)}</tbody></table></div>`:''}
+      ${vals(t.defects).length?html`<div class="tbl-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>Mã lỗi</th><th>Mô tả</th><th>Mức độ</th><th>Vị trí</th><th class="r">SL</th></tr></thead><tbody>${vals(t.defects).map(d=>html`<tr><td class="mono">${d.code}</td><td>${(Store.config.defectCodes||[]).find(x=>x.code===d.code)?.name||''}${d.note?html`<div class="tiny muted">${d.note}</div>`:''}</td><td>${d.severity}</td><td>${d.location}</td><td class="r">${d.qty}</td></tr>`)}</tbody></table></div>`:''}
       ${vals(t.corrections).length?html`<div class="small muted" style="margin-top:6px">Hành động sửa: ${vals(t.corrections).map(c=>c.action).join(' · ')}</div>`:''}
       <div class="tiny faint" style="margin-top:4px">Kết quả đã khóa – không ghi đè.</div></div>`)}
   </div>`;
 }
-function TrialForm({co,tr,qc}){
+function TrialForm({co,tr,qc,onPass}){
   const can_=canOn('qa.decide',co);
   const [checks,setChecks]=useState({}); const [defects,setDefects]=useState({}); const [note,setNote]=useState('');
   const [d,setD]=useState({code:'',location:'',qty:1,note:''});
   const addDef=()=>{ if(!d.code) return toast('Chọn mã lỗi.','bad'); const dc=(Store.config.defectCodes||[]).find(x=>x.code===d.code); const id=uid('DF'); setDefects({...defects,[id]:{id, code:d.code, severity:dc?.severity||'', location:d.location, qty:+d.qty||1, note:d.note}}); setD({code:'',location:'',qty:1,note:''}); };
-  const decide=dec=>decideTrial(co,tr,{decision:dec, note, checks, defects});
+  const decide=async dec=>{ const closed=await decideTrial(co,tr,{decision:dec, note, checks, defects}); if(dec==='Pass' && closed && onPass) onPass(); };
   return html`<div class="card" style="border-color:var(--c-qa)"><div class="card-h"><h3>Mẫu thử lần ${tr.seq} · chờ QA</h3><span class="small muted">gửi ${fmtTime(tr.sentAt)} bởi ${userName(tr.sentBy)}</span></div>
-    ${!can_?html`<div class="note small">Chỉ QA được ghi kết quả và quyết định First Pair.</div>`:html`
-    <h4 style="margin-bottom:6px">Inspection checklist (theo control plan rev ${co.refs?.modelB?.rev||'—'})</h4>
-    ${qc.length?html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Điểm kiểm tra</th><th>Spec / phương pháp</th><th>Kết quả</th></tr></thead><tbody>${qc.map(q=>html`<tr><td><b>${q.name}</b> ${q.critical?html`<span class="tag crit">Critical</span>`:''}</td><td class="small">${q.spec||''}${q.method?html`<div class="tiny muted">${q.method}</div>`:''}</td>
-      <td><${Seg} value=${checks[q.id]} onChange=${v=>setChecks({...checks,[q.id]:v})} options=${[{v:'OK',l:'OK'},{v:'NG',l:'NG'},{v:'NA',l:'N/A'}]}/></td></tr>`)}</tbody></table></div>`:html`<div class="note warn small">Model B chưa có điểm kiểm tra được phê duyệt trong revision tham chiếu. QA cần bổ sung control plan trong Model Library.</div>`}
+    ${!can_?html`<div class="note small">Chỉ QA được ghi kết quả và quyết định đôi đầu tiên.</div>`:html`
+    <h4 style="margin-bottom:6px">Danh sách kiểm tra (theo kế hoạch kiểm soát phiên bản ${co.refs?.modelB?.rev||'—'})</h4>
+    ${qc.length?html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Điểm kiểm tra</th><th>Tiêu chuẩn / phương pháp</th><th>Kết quả</th></tr></thead><tbody>${qc.map(q=>html`<tr><td><b>${q.name}</b> ${q.critical?html`<span class="tag crit">Quan trọng</span>`:''}</td><td class="small">${q.spec||''}${q.method?html`<div class="tiny muted">${q.method}</div>`:''}</td>
+      <td><${Seg} value=${checks[q.id]} onChange=${v=>setChecks({...checks,[q.id]:v})} options=${[{v:'OK',l:'OK'},{v:'NG',l:'NG'},{v:'NA',l:'N/A'}]}/></td></tr>`)}</tbody></table></div>`:html`<div class="note warn small">Model B chưa có điểm kiểm tra được phê duyệt trong phiên bản tham chiếu. QA cần bổ sung kế hoạch kiểm soát trong Thư viện Model.</div>`}
     <h4 style="margin:12px 0 6px">Lỗi phát hiện</h4>
     <div class="grid" style="grid-template-columns:2fr 1fr 70px 2fr auto;gap:8px;align-items:end" id="qg-def">
       <${Field} label="Mã lỗi"><select class="inp" id="qg-code" value=${d.code} onChange=${e=>setD({...d,code:e.target.value})}><option value="">—</option>${(Store.config.defectCodes||[]).map(x=>html`<option value=${x.code}>${x.code} – ${x.name} (${x.severity})</option>`)}</select><//>
@@ -2716,7 +2702,7 @@ function TabHistory({co}){
   return html`<div class="col">
     <div class="card"><div class="card-h"><h3>Lịch sử xác nhận / phê duyệt</h3></div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Thời điểm</th><th>Người</th><th>Vai trò</th><th>Hành động</th><th>Nội dung</th></tr></thead><tbody>${ap.map(a=>html`<tr><td class="num small">${fmtDTs(a.at)}</td><td>${a.byName||userName(a.by)}</td><td class="small">${roleName(a.role)||''}</td><td>${a.action}</td><td class="small">${a.note}</td></tr>`)}</tbody></table></div></div>
-    <div class="card"><div class="card-h"><h3>Audit trail</h3><span class="small muted">${au.length} bản ghi</span></div>
+    <div class="card"><div class="card-h"><h3>Nhật ký thay đổi</h3><span class="small muted">${au.length} bản ghi</span></div>
       <div class="tbl-wrap" style="max-height:520px"><table class="tbl"><thead><tr><th>Thời điểm</th><th>Người</th><th>Hành động</th><th>Đối tượng</th><th>Trước</th><th>Sau</th><th>Lý do</th></tr></thead><tbody>${au.map(a=>html`<tr><td class="num small">${fmtDTs(a.at)}</td><td class="small">${a.byName}</td><td class="mono small">${a.action}</td><td class="mono small">${a.field||''}</td><td class="small">${show(a.before)}</td><td class="small">${show(a.after)}</td><td class="small">${a.reason||''}</td></tr>`)}</tbody></table></div></div>
   </div>`;
 }
@@ -3054,7 +3040,7 @@ function KaizenDetail({id}){
 /* ===================== REPORTS ===================== */
 function coRow(c){
   const k=coKpi(c); const r=v=>v==null?'':+(+v).toFixed(2);
-  return {'Chuyển đổi ID':c.id, 'Demo':c.isDemo?'DEMO':'', 'Site':Store.config.site?.name, 'Loại':isUnplanned(c)?'Đột xuất':'Có kế hoạch', 'Lý do đột xuất':isUnplanned(c)?(unplannedReasons().find(r=>r.code===c.unplanned?.code)?.reason||c.unplanned?.code||'')+(c.unplanned?.note?' – '+c.unplanned.note:''):'', 'Chuyền':lineName(c.lineId), 'Ca':shiftName(c.shiftId), 'Model A':modelLabel(c.modelA), 'Rev A':c.refs?.modelA?.rev||'', 'Model B':modelLabel(c.modelB), 'Rev B':c.refs?.modelB?.rev||'',
+  return {'Chuyển đổi ID':c.id, 'Demo':c.isDemo?'DEMO':'', 'Site':Store.config.site?.name, 'Loại':isUnplanned(c)?'Đột xuất':'Có kế hoạch', 'Lý do đột xuất':isUnplanned(c)?(unplannedReasons().find(r=>r.code===c.unplanned?.code)?.reason||c.unplanned?.code||'')+(c.unplanned?.note?' – '+c.unplanned.note:''):'', 'Chuyền':lineName(c.lineId), 'Model A':modelLabel(c.modelA), 'Rev A':c.refs?.modelA?.rev||'', 'Model B':modelLabel(c.modelB), 'Rev B':c.refs?.modelB?.rev||'',
     'Khách hàng':modelById(c.modelB)?.customer||'', 'Kế hoạch':fmtDTs(c.plannedStart), 'Dừng chuyền':fmtDTs(c.events?.lineStopAt), 'QA pass':fmtDTs(c.events?.firstPairApprovedAt), 'Release':fmtDTs(c.events?.releasedAt), 'Stable':fmtDTs(c.events?.stableAt),
     'Trạng thái':STATUS[c.status]?.l, 'Target (phút)':c.targetMin??'', 'Baseline (phút)':c.baselineMin??'', 'Internal (phút)':r(mins(k.internalMs)), 'Downtime union (phút)':r(mins(k.downtimeMs)), 'Giờ công internal (phút)':r(mins(k.laborMs)), 'Waiting (phút)':r(mins(k.waitingMs)),
     'Đạt target':k.met==null?'':k.met?'Có':'Không', 'Tiết kiệm vs baseline (phút)':r(mins(k.savingMs)), 'Giảm %':r(k.reductionPct), 'First pair':k.firstPass==null?'':k.firstPass?'Pass':'Fail', 'Số lần thử':k.trialsCount, 'Chuẩn bị trước dừng %':r(k.prepPct), 'Chuẩn bị critical %':r(k.prepCritPct),
@@ -3511,7 +3497,7 @@ async function downloadCoTemplate(){
     const pick=r=>(cfg.users||[]).find(u=>u.role===r && u.active!==false && (!L || (u.lines||['*']).includes('*') || (u.lines||[]).includes(L.id)));
     const d=new Date(Date.now()+86400000);
     const sample={}; CO_IMPORT_COLS.forEach(c=>sample[c.h]='');
-    Object.assign(sample,{'Chuyền':L?.id||'L01','Ngày':`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,'Giờ dừng chuyền':'09:00','Ca':'','Model A':ex[0]?.code||'MODEL-A','Model B':ex[1]?.code||'MODEL-B','Đơn hàng':'PO-0001','Số lượng (đôi)':1200,
+    Object.assign(sample,{'Chuyền':L?.id||'L01','Ngày':`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,'Giờ dừng chuyền':'09:00','Model A':ex[0]?.code||'MODEL-A','Model B':ex[1]?.code||'MODEL-B','Đơn hàng':'PO-0001','Số lượng (đôi)':1200,
       'Team Leader':pick('leader')?.code||pick('leader')?.name||'','IE Engineer':pick('ie')?.code||'','Maintenance':pick('tech')?.code||'','QA':pick('qa')?.code||'','Water Spider':pick('material')?.code||'','Owner':'','Ghi chú':'DÒNG VÍ DỤ – xóa trước khi nhập'});
     const ws=X.utils.json_to_sheet([sample],{header:CO_IMPORT_COLS.map(c=>c.h)});
     ws['!cols']=CO_IMPORT_COLS.map(c=>({wch:Math.max(12,c.h.length+4)}));
@@ -3566,7 +3552,7 @@ function ImportCoModal({onClose}){
     <div class="small muted">Cột bắt buộc: ${CO_IMPORT_COLS.filter(c=>c.req).map(c=>c.h).join(', ')}. Người được phân công nhập bằng mã NV hoặc họ tên, phải đúng vai trò và phụ trách chuyền đó.</div>
     ${rows?html`<div class="row small"><span class="pill p-green">${good.length} dòng hợp lệ</span>${rows.length-good.length?html`<span class="pill p-red">${rows.length-good.length} dòng lỗi (bỏ qua)</span>`:''}${rows.filter(r=>!r.errs.length&&r.warns.length).length?html`<span class="pill p-amber">${rows.filter(r=>!r.errs.length&&r.warns.length).length} dòng cần lưu ý</span>`:''}</div>
       <div class="tbl-wrap" style="max-height:46vh"><table class="tbl"><thead><tr><th>Dòng</th><th>Chuyền</th><th>Dừng chuyền</th><th>Model A → B</th><th>Team Leader</th><th>Kiểm tra</th></tr></thead><tbody>
-        ${rows.map(r=>html`<tr><td class="mono">${r.idx}</td><td>${r.data?lineName(r.data.lineId):r.raw.line}</td><td class="num small">${r.data?fmtDT(r.data.plannedStart)+' · '+shiftName(r.data.shiftId):String(r.raw.date||'')+' '+String(r.raw.time||'')}</td>
+        ${rows.map(r=>html`<tr><td class="mono">${r.idx}</td><td>${r.data?lineName(r.data.lineId):r.raw.line}</td><td class="num small">${r.data?fmtDT(r.data.plannedStart):String(r.raw.date||'')+' '+String(r.raw.time||'')}</td>
           <td><b>${r.data?modelLabel(r.data.modelA):r.raw.modelA}</b> → <b>${r.data?modelLabel(r.data.modelB):r.raw.modelB}</b></td><td class="small">${r.data?.assigned?.leader?userName(r.data.assigned.leader):'—'}</td>
           <td class="small">${r.errs.length?html`<span style="color:var(--bad)">${r.errs.join('; ')}</span>`:r.warns.length?html`<span style="color:var(--warn)">${r.warns.join('; ')}</span>`:html`<span class="pill p-green">OK</span>`}</td></tr>`)}</tbody></table></div>
       ${!done?html`<label class="chk"><input type="checkbox" checked=${confirmPlan} disabled=${!can('co.plan')} onChange=${e=>setConfirmPlan(e.target.checked)}/> Xác nhận kế hoạch luôn cho dòng đủ điều kiện ${!can('co.plan')?html`<span class="faint small">(cần quyền Prod Supervisor – sẽ lưu dạng Nháp)</span>`:html`<span class="faint small">(dòng thiếu phân công vẫn lưu dạng Nháp)</span>`}</label>`:''}
