@@ -2212,7 +2212,7 @@ function LiveTile({c, now}){
   const k=coKpi(c,now); const ph=STATUS[c.status].ph;
   let tone='', pct=null, clock='—', sub='';
   if(k.running){ pct=k.targetMs?k.internalMs/k.targetMs*100:null; const ac=alertCfg(c.lineId); tone = pct==null?'':pct>=(ac.overTargetPct||100)?'bad':pct>=(ac.warnTargetPct||80)?'warn':'ok'; clock=fmtClock(k.internalMs); sub=`/ ${c.targetMin} phút mục tiêu`; }
-  else if(['Planned','Preparing','Ready'].includes(c.status)){ const left=c.plannedStart-now; clock = left>0?'T-'+fmtClock(left):'Quá '+fmtClock(-left); tone = k.critOpen && left<alertCfg(c.lineId).prepWarnMin*60000 ? 'warn':''; sub=`chuẩn bị ${k.prepDoneNow!=null?Math.round(k.prepDoneNow):0}% · ${k.critOpen} mục trọng yếu mở`; pct=k.prepDoneNow; }
+  else if(['Planned','Preparing','Ready'].includes(c.status)){ const left=c.plannedStart-now; clock = left>0?'T-'+fmtClock(left):'Quá '+fmtClock(-left); tone = k.critOpen && left<alertCfg(c.lineId).prepWarnMin*60000 ? 'warn':''; sub=`chuẩn bị ${k.prepDoneNow!=null?Math.round(k.prepDoneNow):0}%`; pct=k.prepDoneNow; }
   else if(['Released','StableRun'].includes(c.status)){ clock=fmtClock(k.rampMs); sub='tăng tốc ổn định'; tone='ok'; }
   if(c.status==='Rework'||c.escalated) tone='bad';
   return html`<div class=${'live-tile '+tone} onClick=${()=>go('co-'+c.id)} role="button" tabindex="0" onKeyDown=${e=>{ if(e.key==='Enter') go('co-'+c.id); }}>
