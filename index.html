@@ -705,7 +705,7 @@ const APP_VERSION = '1.0.0';
 
 /* ---------- Danh mục cố định ---------- */
 const ROLES = {
-  admin:'System Admin', leader:'Team Leader', prod:'Prod Supervisor', qa:'QA', material:'Water Spider', ie:'IE Engineer', tech:'Maintenance'
+  admin:'System Admin', leader:'Tổ trưởng', prod:'Prod Supervisor', qa:'QA', material:'Thí công', ie:'Lean IE', tech:'Bảo trì'
 };
 /** Vai trò cũ (trước 03/11/2026) – chỉ còn quyền xem báo cáo cho tới khi Admin chọn vai trò mới. */
 const LEGACY_ROLES = {lean:'Lean Manager (cũ)', operator:'Operator (cũ)', mgmt:'Management (cũ)'};
@@ -2204,13 +2204,9 @@ function Dashboard(){
     <${FilterBar} f=${f} setF=${setF}/>
     <div class="grid kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${cards.map(c=>html`<button class="kpi" onClick=${()=>setDrill({title:c.l, list:c.list})}>
       <span class="l">${c.l}</span><span class="v" style=${c.tone==='bad'?'color:var(--bad)':''}>${c.v}<small>${c.u}</small></span><span class="d faint">${c.d}</span></button>`)}</div>
-    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)" id="dash-main">
-      <div class="card"><div class="card-h"><h3>Trạng thái trực tiếp</h3><span class="small muted">${live.length} chuyển đổi đang mở</span></div>
-        ${live.length?html`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${live.map(c=>html`<${LiveTile} c=${c} now=${now}/>`)}</div>`:html`<${Empty} title="Không có chuyển đổi đang mở">Tạo kế hoạch để bắt đầu.<//>`}</div>
-      <div class="card"><div class="card-h"><h3>Cảnh báo</h3><span class="small muted">${alerts.length}</span></div><${AlertList} alerts=${alerts} max=${7}/></div>
-    </div>
-    ${drill?html`<${Modal} wide title=${drill.title+` (${drill.list.length})`} onClose=${()=>setDrill(null)}><${CoTable} list=${drill.list}/><//>`:''}
-    <style>@media (max-width:1000px){#dash-main{grid-template-columns:minmax(0,1fr)!important}}</style>`;
+    <div class="card"><div class="card-h"><h3>Trạng thái trực tiếp</h3><span class="small muted">${live.length} chuyển đổi đang mở</span></div>
+      ${live.length?html`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${live.map(c=>html`<${LiveTile} c=${c} now=${now}/>`)}</div>`:html`<${Empty} title="Không có chuyển đổi đang mở">Tạo kế hoạch để bắt đầu.<//>`}</div>
+    ${drill?html`<${Modal} wide title=${drill.title+` (${drill.list.length})`} onClose=${()=>setDrill(null)}><${CoTable} list=${drill.list}/><//>`:''}`;
 }
 function LiveTile({c, now}){
   const k=coKpi(c,now); const ph=STATUS[c.status].ph;
@@ -2222,6 +2218,7 @@ function LiveTile({c, now}){
   return html`<div class=${'live-tile '+tone} onClick=${()=>go('co-'+c.id)} role="button" tabindex="0" onKeyDown=${e=>{ if(e.key==='Enter') go('co-'+c.id); }}>
     <div class="row-sb"><b style="font-family:var(--f-display);font-size:18px">${lineName(c.lineId)}</b><${Pill} status=${c.status}/></div>
     <div class="small"><b>${modelLabel(c.modelA)}</b> → <b>${modelLabel(c.modelB)}</b> <${TypeTag} co=${c}/> <${Demo} on=${c.isDemo}/></div>
+    ${c.plannedStart||c.events?.lineStopAt?html`<div class="tiny muted num">${k.running&&c.events?.lineStopAt?'Bắt đầu '+fmtDT(c.events.lineStopAt):'Kế hoạch '+fmtDT(c.plannedStart)}</div>`:''}
     <div class="row-sb"><span class="clock">${clock}</span><span class="tiny muted">${PHASES[ph]||''}</span></div>
     ${pct!=null?html`<div class=${'bar '+(tone==='bad'?'bad':tone==='warn'?'warn':'')}><i style=${`width:${Math.min(100,pct)}%`}></i></div>`:''}
     <div class="tiny muted">${sub} · ${userName(c.owner)}</div></div>`;
@@ -2320,8 +2317,7 @@ function PlanForm({co, onDone}){
     <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)" id="plan-grid">
       <div class="col">
         <div class="card"><div class="card-h"><h3>Chuyền & thời gian</h3>${co?html`<span class="mono small">${co.id}</span>`:html`<span class="small muted">ID tự sinh khi lưu, không sửa được</span>`}</div>
-          <div class="grid g3" style="gap:10px">
-            <${Field} label="Site" req><select class="inp" disabled><option>${cfg.site?.name}</option></select><//>
+          <div class="grid g2" style="gap:10px">
             <${Field} label="Chuyền" req><select class="inp" id="pf-line" value=${f.lineId} onChange=${e=>S('lineId',e.target.value)}>${(cfg.lines||[]).filter(l=>l.status!=='Inactive' && inScope(l.id)).map(l=>html`<option value=${l.id}>${l.name}${l.building?' · '+l.building:''}</option>`)}</select><//>
             <${Field} label=${unp?"Thời điểm dừng chuyền (đột xuất)":"Ngày/giờ dừng chuyền dự kiến"} req><input class="inp" id="pf-start" type="datetime-local" value=${f.plannedStart} onInput=${e=>S('plannedStart',e.target.value)}/><//>
           </div></div>
@@ -2368,6 +2364,19 @@ function CoDetail({id}){
   const k=coKpi(co,now); const ph=STATUS[co.status].ph;
   const tabs=[{v:'overview',l:'Tổng quan'},{v:'prep',l:'Chuẩn bị',n:`${vals(co.checklist).filter(x=>x.status==='Done').length}/${vals(co.checklist).length}`},{v:'live',l:'Thực hiện'},{v:'qg',l:'Kiểm tra đôi đầu',n:vals(co.trials).length||null},{v:'hist',l:'Lịch sử & phê duyệt'}];
   const doCancel=async()=>{ const r=await ask({title:'Hủy chuyển đổi '+co.id, danger:true, okText:'Hủy chuyển đổi', fields:[{k:'reason',label:'Lý do hủy',type:'textarea',required:true}]}); if(r) cancelCo(co, r.reason); };
+  const canEditTime=!Store.readOnly && !['Closed','Cancelled'].includes(co.status) && (()=>{ const u=me(); return !!u && (u.id===co.owner || u.id===co.assigned?.leader || u.role==='leader' || u.role==='admin'); })();
+  const doEditTime=async()=>{
+    const r=await ask({title:'Đổi thời gian kế hoạch '+co.id, okText:'Lưu giờ', fields:[{k:'plannedStart',label:'Ngày/giờ dừng chuyền dự kiến',type:'datetime-local',value:toLocalInput(co.plannedStart||Date.now()),required:true}]});
+    if(!r) return;
+    const ps=fromLocalInput(r.plannedStart);
+    if(!ps) return toast('Thời gian không hợp lệ.','bad');
+    const shift=(Store.config.shifts||[]).find(s=>shiftWindowContains(s,ps))?.id||co.shiftId||'';
+    const patch={plannedStart:ps, shiftId:shift};
+    const cl={}; vals(co.checklist).forEach(t=>{ if(t.dueOffsetMin!=null) cl[t.id]={dueAt:ps-t.dueOffsetMin*60000}; });
+    if(Object.keys(cl).length) patch.checklist=cl;
+    await coPatch(co, patch, 'plan.time', {field:'plannedStart', before:fmtDT(co.plannedStart), after:fmtDT(ps)});
+    toast('Đã cập nhật thời gian kế hoạch: '+fmtDT(ps),'ok');
+  };
   return html`<div class="col">
     <div class="row"><button class="btn btn-ghost btn-sm" onClick=${()=>go('changeovers')}><${Icon} n="back"/>Danh sách</button></div>
     <div class="card">
@@ -2376,7 +2385,7 @@ function CoDetail({id}){
           <h1>${modelLabel(co.modelA)} <span class="faint">→</span> ${modelLabel(co.modelB)}</h1>
           <div class="muted small">${lineName(co.lineId)} · Kế hoạch ${fmtDT(co.plannedStart)} · Phụ trách ${userName(co.owner)} · Target ${co.targetMin??'—'} phút${co.targetOverride?' (ghi đè)':''}</div>
           ${isUnplanned(co)?html`<div class="small" style="color:var(--bad)"><b>Đột xuất:</b> ${unplannedReasons().find(r=>r.code===co.unplanned?.code)?.reason||co.unplanned?.code||'—'}${co.unplanned?.note?' – '+co.unplanned.note:''}</div>`:''}</div>
-        <div class="row">${co.status==='Draft' && (can('co.create')||can('co.plan'))?html`<button class="btn btn-sm" onClick=${()=>setEdit(true)}>Sửa kế hoạch</button>`:''}
+        <div class="row">${canEditTime?html`<button class="btn btn-sm" onClick=${doEditTime}>Đổi giờ</button>`:''}${co.status==='Draft' && (can('co.create')||can('co.plan'))?html`<button class="btn btn-sm" onClick=${()=>setEdit(true)}>Sửa kế hoạch</button>`:''}
           ${!['Closed','Cancelled'].includes(co.status) && (canOn('co.cancel',co)||(me()?.role==='admin'&&!Store.readOnly))?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${doCancel}>Hủy</button>`:''}${coDeletable(co)?html`<button class="btn btn-sm btn-ghost" style="color:var(--bad)" onClick=${()=>deleteCo(co, ()=>go('changeovers'))}>Xóa</button>`:''}</div>
       </div>
       <div class="phases" style="margin-top:14px">${PHASES.map((p,i)=>html`<div class=${'phase '+(co.status==='Cancelled'?'':co.status==='Closed'||i<ph?'done':i===ph?'cur':'')}><b>${p}</b>${co.status==='Closed'||i<ph?'✓':i===ph?STATUS[co.status].l:''}</div>`)}</div>
