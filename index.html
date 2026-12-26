@@ -1962,7 +1962,6 @@ function Setup(){
   </div></div>`;
 }
 
-const LOCK_KEY='smed.lock.v1';
 const LOGIN_ROLE_VI = {admin:'Quản trị hệ thống', leader:'Tổ trưởng', prod:'VSM', qa:'QA (Chất lượng)', material:'Thí công', ie:'Lean IE', tech:'Bảo Trì', lean:'Quản lý Lean (cũ)', operator:'Công nhân (cũ)', mgmt:'Ban giám đốc (cũ)'};
 function Login(){
   const users=(Store.config?.users||[]).filter(u=>u.active!==false);
@@ -1972,13 +1971,10 @@ function Login(){
   const blds = useMemo(()=>[...new Set((Store.config?.lines||[]).map(l=>l.building).filter(Boolean))].sort(), [Store.config?.lines]);
   const activeBld = bld || blds[0] || '';
   const inBld = u => !activeBld || (u.lines||[]).includes('*') || (u.lines||[]).some(id=>lineBld[id]===activeBld);
-  const lock=(()=>{ try{ return JSON.parse(localStorage.getItem(LOCK_KEY)||'{}'); }catch(e){ return {}; } })();
   const tryPin=async(p)=>{
-    const u=sel; const l=lock[u.id]||{n:0,until:0};
-    if(l.until>Date.now()) { setErr(`Tạm khóa ${Math.ceil((l.until-Date.now())/1000)} giây do nhập sai nhiều lần.`); setPin(''); return; }
-    const h=await hashPin(u.id,p);
-    if(h===u.pinHash){ delete lock[u.id]; try{localStorage.setItem(LOCK_KEY,JSON.stringify(lock));}catch(e){} Session.login(u.id); }
-    else { l.n++; if(l.n>=5){ l.until=Date.now()+60000; l.n=0; } lock[u.id]=l; try{localStorage.setItem(LOCK_KEY,JSON.stringify(lock));}catch(e){} setErr('PIN không đúng.'); setPin(''); }
+    const u=sel; const h=await hashPin(u.id,p);
+    if(h===u.pinHash){ Session.login(u.id); }
+    else { setErr('PIN không đúng.'); setPin(''); }
   };
   const press=d=>{ setErr(''); const p=(pin+d).slice(0,8); setPin(p); };
   const list=users.filter(u=>inBld(u) && (!q || (u.name+' '+roleVi(u.role)+' '+roleName(u.role)+' '+(u.code||'')).toLowerCase().includes(q.toLowerCase())));
