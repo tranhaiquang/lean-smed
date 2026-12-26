@@ -2124,9 +2124,10 @@ function AlertList({alerts, onGo, max}){
     ${max && alerts.length>max?html`<div class="small muted">+${alerts.length-max} cảnh báo khác (biểu tượng chuông)</div>`:''}</div>`;
 }
 /* ===================== DASHBOARD (4.1) ===================== */
-const FILTER_KEY='smed.filter.v1';
+const FILTER_KEY='smed.filter.v2';
 function useFilter(){
-  const def={from:todayStr(Date.now()-30*86400000), to:todayStr(), line:'', shift:'', customer:'', model:'', status:'', demo:'all'};
+  const d=new Date(); const monthStart=`${d.getFullYear()}-${pad(d.getMonth()+1)}-01`;
+  const def={from:monthStart, to:todayStr(), line:'', shift:'', customer:'', model:'', status:'', demo:'all'};
   const [f,setF]=useState(()=>{ try{ return {...def, ...JSON.parse(localStorage.getItem(FILTER_KEY)||'{}')}; }catch(e){ return def; } });
   const set=v=>{ setF(v); try{ localStorage.setItem(FILTER_KEY, JSON.stringify(v)); }catch(e){} };
   return [f,set];
@@ -2150,15 +2151,16 @@ function applyFilter(list, f){
 }
 function FilterBar({f, setF}){
   const cfg=Store.config; const models=vals(Store.data.models); const customers=[...new Set(models.map(m=>m.customer).filter(Boolean))];
+  const isAdm=me()?.role==='admin';
   const S=(k,v)=>setF({...f,[k]:v});
   const [open,setOpen]=useState(false);
-  if(isMobile() && !open){ const n=['line','model','status','building','type'].filter(k=>f[k]).length;
+  if(isMobile() && !open){ const n=['line','model','status',...(isAdm?['building']:[]),'type'].filter(k=>f[k]).length;
     return html`<button class="btn" style="justify-content:space-between;width:100%" onClick=${()=>setOpen(true)}><span><${Icon} n="search"/> Bộ lọc</span><span class="small muted">${f.from} → ${f.to}${n?' · '+n+' điều kiện':''}</span></button>`; }
   return html`<div class="card" style="padding:12px 14px">${isMobile()?html`<div class="row-sb" style="margin-bottom:8px"><b class="small">Bộ lọc</b><button class="btn btn-sm" onClick=${()=>setOpen(false)}>Đóng</button></div>`:''}<div class="grid" style=${`grid-template-columns:${isMobile()?'repeat(2,minmax(0,1fr))':'repeat(auto-fit,minmax(130px,1fr))'};gap:10px 12px`}>
     <${Field} label="Từ ngày"><input class="inp sm" id="f-from" type="date" value=${f.from} onInput=${e=>S('from',e.target.value)}/><//>
     <${Field} label="Đến ngày"><input class="inp sm" id="f-to" type="date" value=${f.to} onInput=${e=>S('to',e.target.value)}/><//>
-    <${Field} label="Xưởng"><select class="inp sm" id="f-bld" value=${f.building||''} onChange=${e=>setF({...f,building:e.target.value,line:''})}><option value="">Tất cả</option>${[...new Set((cfg.lines||[]).map(l=>l.building).filter(Boolean))].map(b=>html`<option>${b}</option>`)}</select><//>
-    <${Field} label="Chuyền"><select class="inp sm" id="f-line" value=${f.line} onChange=${e=>S('line',e.target.value)}><option value="">Tất cả</option>${(cfg.lines||[]).filter(l=>inScope(l.id) && (!f.building||l.building===f.building)).map(l=>html`<option value=${l.id}>${l.name}</option>`)}</select><//>
+    ${isAdm?html`<${Field} label="Xưởng"><select class="inp sm" id="f-bld" value=${f.building||''} onChange=${e=>setF({...f,building:e.target.value,line:''})}><option value="">Tất cả</option>${[...new Set((cfg.lines||[]).map(l=>l.building).filter(Boolean))].map(b=>html`<option>${b}</option>`)}</select><//>`:''}
+    <${Field} label="Chuyền"><select class="inp sm" id="f-line" value=${f.line} onChange=${e=>S('line',e.target.value)}><option value="">Tất cả</option>${(cfg.lines||[]).filter(l=>inScope(l.id) && (!isAdm||!f.building||l.building===f.building)).map(l=>html`<option value=${l.id}>${l.name}</option>`)}</select><//>
     <${Field} label="Model"><select class="inp sm" id="f-model" value=${f.model} onChange=${e=>S('model',e.target.value)}><option value="">Tất cả</option>${models.map(m=>html`<option value=${m.id}>${m.code}</option>`)}</select><//>
     <${Field} label="Loại"><select class="inp sm" id="f-type" value=${f.type||''} onChange=${e=>S('type',e.target.value)}><option value="">Tất cả</option><option value="planned">Có kế hoạch</option><option value="unplanned">Đột xuất</option></select><//>
     <${Field} label="Trạng thái"><select class="inp sm" id="f-st" value=${f.status} onChange=${e=>S('status',e.target.value)}><option value="">Tất cả</option>${Object.entries(STATUS).map(([k,v])=>html`<option value=${k}>${v.l}</option>`)}</select><//>
@@ -2190,6 +2192,7 @@ function Dashboard(){
   const list=withBuilding(applyFilter(all,f),f);
   const agg=aggregateKpi(list);
   const live=all.filter(c=>ACTIVE_STATUSES.includes(c.status) && inScope(c.lineId)).sort((a,b)=>STATUS[b.status].ph-STATUS[a.status].ph || (a.plannedStart-b.plannedStart));
+  const done=list.filter(c=>c.status==='Closed' && inScope(c.lineId)).sort((a,b)=>(b.events?.closedAt||b.updatedAt||0)-(a.events?.closedAt||a.updatedAt||0));
   const alerts=alertsForMe(computeAlerts(now));
   const valid=list.filter(kpiValid);
   const cards=[
@@ -2204,8 +2207,16 @@ function Dashboard(){
     <${FilterBar} f=${f} setF=${setF}/>
     <div class="grid kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${cards.map(c=>html`<button class="kpi" onClick=${()=>setDrill({title:c.l, list:c.list})}>
       <span class="l">${c.l}</span><span class="v" style=${c.tone==='bad'?'color:var(--bad)':''}>${c.v}<small>${c.u}</small></span><span class="d faint">${c.d}</span></button>`)}</div>
-    <div class="card"><div class="card-h"><h3>Trạng thái trực tiếp</h3><span class="small muted">${live.length} chuyển đổi đang mở</span></div>
-      ${live.length?html`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${live.map(c=>html`<${LiveTile} c=${c} now=${now}/>`)}</div>`:html`<${Empty} title="Không có chuyển đổi đang mở">Tạo kế hoạch để bắt đầu.<//>`}</div>
+    ${live.length?html`<div class="card"><div class="card-h"><h3>Trạng thái trực tiếp</h3><span class="small muted">${live.length} chuyển đổi đang mở</span></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${live.map(c=>html`<${LiveTile} c=${c} now=${now}/>`)}</div></div>`:''}
+    <div class="card"><div class="card-h"><h3>Chuyển đổi đã hoàn thành</h3><span class="small muted">${done.length} chuyển đổi</span></div>
+      ${done.length?html`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">${done.map(c=>{ const k=coKpi(c); const tone=k.met==null?'':k.met?'ok':'bad'; return html`<div class=${'live-tile '+tone} onClick=${()=>go('co-'+c.id)} role="button" tabindex="0" onKeyDown=${e=>{ if(e.key==='Enter') go('co-'+c.id); }}>
+        <div class="row-sb"><b style="font-family:var(--f-display);font-size:18px">${lineName(c.lineId)}</b><${Pill} status=${c.status}/></div>
+        <div class="small"><b>${modelLabel(c.modelA)}</b> → <b>${modelLabel(c.modelB)}</b> <${TypeTag} co=${c}/> <${Demo} on=${c.isDemo}/></div>
+        <div class="tiny muted num">Hoàn thành ${fmtDT(c.events?.closedAt||c.updatedAt)}</div>
+        <div class="row-sb"><span class="clock" style=${tone==='bad'?'color:var(--bad)':tone==='ok'?'color:var(--ok)':''}>${fmtMin(k.internalMs)}′</span><span class="tiny muted">${c.targetMin!=null?'Target '+c.targetMin+'′':''}</span></div>
+        <div class="tiny muted">${k.firstPass==null?'':'Đôi đầu '+(k.firstPass?'Pass':'Fail')+' · '}${userName(c.owner)}</div></div>`; })}</div>`
+      :html`<${Empty} title="Chưa có chuyển đổi nào hoàn thành"><//>`}</div>
     ${drill?html`<${Modal} wide title=${drill.title+` (${drill.list.length})`} onClose=${()=>setDrill(null)}><${CoTable} list=${drill.list}/><//>`:''}`;
 }
 function LiveTile({c, now}){
