@@ -162,6 +162,16 @@ textarea.inp{min-height:72px;resize:vertical}
 .inp.sm{min-height:32px;padding:4px 8px;font-size:13px}
 .chk{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--accent)}
+.co-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}
+.co-reminder input{appearance:none;flex:none;width:46px;height:26px;margin:0;padding:3px;border:0;border-radius:13px;background:var(--ink-2);cursor:pointer}
+.co-reminder input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--surface)}
+.co-reminder input:checked{background:var(--ok)}
+.co-reminder input:checked::before{transform:translateX(20px)}
+.co-reminder:hover input:enabled,.co-reminder input:focus-visible{outline:2px solid var(--ink-2);outline-offset:3px}
+.co-reminder:active input:enabled{filter:brightness(.85)}
+.co-reminder:has(:disabled),.co-reminder input:disabled{cursor:not-allowed;opacity:.7}
+@media(prefers-reduced-motion:no-preference){.co-reminder input::before{transition:transform .15s ease-out}}
+@media(forced-colors:active){.co-reminder input{appearance:auto}.co-reminder input::before{display:none}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface);flex-wrap:wrap}
 .seg button{all:unset;cursor:pointer;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink-2);border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
@@ -3419,7 +3429,7 @@ function ReminderSettings({u}){
     finally{ setBusy(false); }
   };
   return html`<div class="col" style="gap:8px;margin-bottom:16px">
-    <label class="chk" style="min-height:44px"><input type="checkbox" checked=${enabled} disabled=${busy||Store.readOnly} onChange=${toggle}/>Nhắc lịch CO của tôi</label>
+    <label class="co-reminder"><span>Nhắc lịch CO của tôi</span><input type="checkbox" role="switch" checked=${enabled} disabled=${busy||Store.readOnly} onChange=${toggle}/></label>
     ${enabled && available && registered!==null ? registered
       ? html`<span class="small muted">Đã bật thông báo trên máy này.</span>`
       : html`<button class="btn" style="min-height:44px" disabled=${busy} onClick=${register}>Nhận thông báo khi đóng web</button>` : ''}
