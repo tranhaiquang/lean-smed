@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   const { userId, pin, subscription } = await req.json().catch(() => null) ?? {};
   const { endpoint, keys } = subscription ?? {};
   if (!validEndpoint(endpoint) || typeof userId !== 'string' || !userId || userId.length > 128 ||
-      typeof pin !== 'string' || !/^\d{4}$/.test(pin) ||
+      typeof pin !== 'string' || !/^\d{4,8}$/.test(pin) ||
       !/^[\w-]{87}$/.test(keys?.p256dh) || !/^[\w-]{22}$/.test(keys?.auth)) {
     return new Response(null, { status: 400 });
   }
