@@ -1,5 +1,4 @@
-export const pushKey = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_VAPID_KEY
-  : document.querySelector('meta[name="smed-vapid"]')?.content;
+export const pushKey = document.querySelector('meta[name="smed-vapid"]')?.content;
 const binding = '/push-device';
 
 export async function requestPushPermission() {
@@ -13,8 +12,15 @@ export async function requestPushPermission() {
   }
 }
 
-/** @param {string} userId @param {string} pin */
-export async function enablePush(userId, pin) {
+export async function authorizePush(userId, pin) {
+  const res = await fetch('/api/push', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId, pin }), signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error('Push authorization failed');
+}
+
+export async function enablePush(userId) {
   if (!pushKey || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     throw new Error('Push unavailable');
   }
@@ -29,12 +35,17 @@ export async function enablePush(userId, pin) {
   try {
     const res = await fetch('/api/push', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, pin, subscription }), signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ userId, subscription }), signal: AbortSignal.timeout(10000),
     });
+    if (res.status === 401) {
+      await subscription.unsubscribe();
+      return false;
+    }
     if (!res.ok) throw new Error('Registration failed');
     const { id } = await res.json();
     const cache = await caches.open('smed-device');
     await cache.put(binding, new Response(id));
+    return true;
   } catch (e) {
     await subscription.unsubscribe();
     throw e;
@@ -48,12 +59,10 @@ export async function pushEnabled() {
 }
 
 export async function disablePush() {
-  if (!('caches' in window) || !('serviceWorker' in navigator)) return;
-  const cache = await caches.open('smed-device');
-  const id = await (await cache.match(binding))?.text();
-  if (!id) return;
-  await cache.delete(binding);
-  const registration = await navigator.serviceWorker.getRegistration();
+  const cache = await window.caches?.open('smed-device').catch(() => null);
+  const id = await (await cache?.match(binding))?.text();
+  await cache?.delete(binding);
+  const registration = await navigator.serviceWorker?.getRegistration();
   await Promise.allSettled([
     fetch('/api/push', { method: 'DELETE', body: JSON.stringify({ id }), keepalive: true }),
     registration?.pushManager.getSubscription().then((sub) => sub?.unsubscribe()),

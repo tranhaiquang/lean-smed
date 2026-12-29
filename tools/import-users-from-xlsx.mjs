@@ -39,7 +39,7 @@ const rows = JSON.parse(execFileSync('python', ['-c', PY, XLSX], { encoding:'utf
 if (!rows.length) throw new Error('Sheet2 không có người dùng');
 
 /* ---------- Supabase REST ---------- */
-const cfgSrc = readFileSync(join(ROOT, 'supabase-config.js'), 'utf8');
+const cfgSrc = readFileSync(join(ROOT, 'supabase', 'client', 'supabase-config.js'), 'utf8');
 const url = cfgSrc.match(/url:\s*'([^']+)'/)[1];
 const anon = cfgSrc.match(/anonKey:\s*'([^']+)'/)[1];
 const H = { apikey:anon, Authorization:`Bearer ${anon}`, 'Content-Type':'application/json' };

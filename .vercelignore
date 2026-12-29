@@ -1,0 +1,7 @@
+.local/
+.env*
+CO-*.json
+index_*.html
+*.tsbuildinfo
+tools/backups/
+docs/

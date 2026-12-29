@@ -24,7 +24,7 @@ const here = import.meta.dirname;
 const root = path.join(here, '..');
 
 /* ---------- Cấu hình project ---------- */
-const cfgSrc = fs.readFileSync(path.join(root, 'supabase-config.js'), 'utf8');
+const cfgSrc = fs.readFileSync(path.join(here, 'client', 'supabase-config.js'), 'utf8');
 const cfgUrl = (cfgSrc.match(/url:\s*'([^']+)'/) || [])[1] || '';
 const anonKey = (cfgSrc.match(/anonKey:\s*'([^']+)'/) || [])[1] || '';
 const projectUrl = cfgUrl.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');

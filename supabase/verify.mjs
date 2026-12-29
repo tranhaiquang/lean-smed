@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const cfgSrc = fs.readFileSync(path.join(import.meta.dirname, '..', 'supabase-config.js'), 'utf8');
+const cfgSrc = fs.readFileSync(path.join(import.meta.dirname, 'client', 'supabase-config.js'), 'utf8');
 const pick = (k) => (cfgSrc.match(new RegExp(k + ":\\s*'([^']+)'")) || [])[1] || '';
 const url = pick('url').replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
 const key = pick('anonKey').trim();

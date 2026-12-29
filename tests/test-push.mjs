@@ -1,4 +1,4 @@
-/* Chạy: node --test supabase/test-push.mjs */
+/* Chạy: node --test tests/test-push.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

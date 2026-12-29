@@ -105,9 +105,6 @@ a{color:var(--info)}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .tbl-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
   .tbl th,.tbl td{padding:6px 8px;font-size:12px}
-  .topbar{flex-wrap:wrap}
-  .topbar .grow{flex:1 1 100%;order:3}
-  .topbar .grow .inp{max-width:none!important}
   .card{padding:12px}
   .card-h{flex-direction:column;align-items:stretch}
   .modal,.modal.wide{width:calc(100vw - 24px)}
@@ -162,12 +159,13 @@ textarea.inp{min-height:72px;resize:vertical}
 .inp.sm{min-height:32px;padding:4px 8px;font-size:13px}
 .chk{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--accent)}
-.co-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}
-.co-reminder input{appearance:none;flex:none;width:46px;height:26px;margin:0;padding:3px;border:0;border-radius:13px;background:var(--ink-2);cursor:pointer}
-.co-reminder input::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:var(--surface)}
+.co-reminder{display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer}
+.co-reminder input{appearance:none;width:36px;height:20px;margin:0;padding:3px;border:0;border-radius:10px;background:var(--ink-2);cursor:pointer}
+.co-reminder input::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--surface)}
 .co-reminder input:checked{background:var(--ok)}
-.co-reminder input:checked::before{transform:translateX(20px)}
-.co-reminder:hover input:enabled,.co-reminder input:focus-visible{outline:2px solid var(--ink-2);outline-offset:3px}
+.co-reminder input:checked::before{transform:translateX(16px)}
+.co-reminder:hover input:enabled{filter:brightness(1.1)}
+.co-reminder input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .co-reminder:active input:enabled{filter:brightness(.85)}
 .co-reminder:has(:disabled),.co-reminder input:disabled{cursor:not-allowed;opacity:.7}
 @media(prefers-reduced-motion:no-preference){.co-reminder input::before{transition:transform .15s ease-out}}
@@ -299,6 +297,31 @@ details.box>div{padding:0 14px 14px}
 .m-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--nav);color:#fff;display:flex;align-items:center;gap:8px;min-height:54px;padding-block:8px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 .m-top .icon-btn{color:#fff;width:42px;height:42px}
 .m-top .icon-btn:hover{background:rgba(255,255,255,.08)}
+.toolbar{gap:6px;padding-block:5px;flex-wrap:nowrap}
+.toolbar .icon-btn,.toolbar .account-btn{min-width:44px;height:44px;position:relative}
+.toolbar .icon-btn:active,.toolbar .account-btn:active{transform:scale(.96)}
+.toolbar .icon-btn:focus-visible,.toolbar .account-btn:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.account-panel select.inp{cursor:pointer;min-height:44px}
+.m-top .co-reminder input{color:white}
+.account{position:relative;margin-left:16px}
+.account-btn svg{width:20px;height:20px}
+.account-btn{display:flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:none;color:inherit;cursor:pointer;font:inherit;font-weight:600;border-radius:6px}
+.account-btn:hover,.account-btn[aria-expanded=true]{background:var(--bg);color:var(--ink)}
+.account-btn span{max-width:12ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-panel{position:absolute;right:0;top:100%;width:min(260px,90vw);padding:12px;gap:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0002;overflow-wrap:anywhere}
+.account-panel .btn{justify-content:flex-start;min-height:44px}
+.toolbar .search-open,.m-top .account-btn span{display:none}
+.m-top .search-open{display:inline-grid;margin-right:auto}
+.m-top.toolbar{justify-content:space-between;gap:2px}
+@media(max-width:680px){
+  .toolbar{gap:2px;padding-inline:8px}
+  .toolbar .account-btn span,.toolbar .search-wide{display:none}
+  .toolbar .search-open{display:inline-grid;margin-right:auto}
+}
+.btn.saving:disabled{opacity:1;cursor:progress}
+.saving::before{content:"";width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.saving::before{animation:save-spin .8s linear infinite}}
+@keyframes save-spin{to{transform:rotate(360deg)}}
 .m-title{flex:1;min-width:0;font-family:var(--f-display);font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-dot{position:absolute;top:4px;right:4px;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-weight:700}
 .m-content{padding-block:14px 24px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));gap:12px}
@@ -720,12 +743,22 @@ const I18N_ROWS=[["% target · lỗi ≤","% of target · defects ≤","% 목표
 I18N_ROWS.push(['Sắp chuyển đổi', 'Upcoming changeover', '전환 예정']);
 I18N_ROWS.push(
   ['Nhập mã PIN','Enter PIN','PIN 입력'],
+  ['Người chủ trì','Changeover lead','전환 책임자'],
+  ['Model A và Model B phải khác nhau.','Model A and Model B must be different.','모델 A와 모델 B는 서로 달라야 합니다.'],
+  ['Chưa có thời gian mục tiêu theo tiêu chuẩn.','No standard target time is available.','표준 목표 시간이 없습니다.'],
   ['Nhắc lịch CO của tôi','My CO reminders','내 전환 알림'],
+  ['Đã bật nhắc lịch trong web. Đăng nhập lại để nhận thông báo khi đóng web.','In-app reminders are on. Sign in again for background notifications.','앱 내 알림이 켜졌습니다. 백그라운드 알림을 받으려면 다시 로그인하세요.'],
+  ['Đang lưu…','Saving…','저장 중…'],
+  ['Chưa xác nhận được kết quả. Kiểm tra kết nối và thử lại.','Save not confirmed. Check your connection and retry.','저장을 확인할 수 없습니다. 연결을 확인하고 다시 시도하세요.'],
+  ['Mất kết nối','Offline','오프라인'],
+  ['Cho phép thông báo trong cài đặt trình duyệt rồi bật lại.','Allow notifications in browser settings, then switch reminders on again.','브라우저 설정에서 알림을 허용한 후 다시 켜세요.'],
+  ['Chỉ nhắc khi mở web. Trên iPhone, hãy thêm SMED vào Màn hình chính.','In-app reminders only. On iPhone, add SMED to your Home Screen.','앱 내 알림만 지원됩니다. iPhone에서는 SMED를 홈 화면에 추가하세요.'],
+  ['Chỉ nhắc khi mở web. Tắt rồi bật lại để nhận thông báo khi đóng web.','In-app reminders only. Switch off and on again to enable background notifications.','앱 내 알림만 켜져 있습니다. 백그라운드 알림을 받으려면 껐다가 다시 켜세요.'],
   ['Nhận thông báo khi đóng web','Get notifications when the site is closed','사이트를 닫아도 알림 받기'],
   ['Đã bật thông báo trên máy này.','Notifications enabled on this device.','이 기기에서 알림이 켜졌습니다.'],
   ['Chưa bật được thông báo. Kiểm tra quyền và kết nối mạng.','Check notification permission and your connection.','알림 권한과 네트워크 연결을 확인하세요.'],
   ['Chờ bước trước','Waiting for previous step','이전 단계 대기 중'],
-  ['Hoạt động Internal theo tuần tự','Sequential internal activities','순차 내부 작업'],
+  ['Hoạt động Internal','Internal activities','내부 작업'],
   ['Hoàn thành các bước Internal trước khi gửi mẫu thử.','Complete all internal steps before submitting a sample.','샘플 제출 전에 내부 작업을 완료하세요.']
 );
 let pushClient;
@@ -1175,7 +1208,11 @@ const can = (perm, u=me()) => {
 };
 const inScope = (lineId, u=me()) => !!u && (!lineId || (u.lines||['*']).includes('*') || (u.lines||[]).includes(lineId));
 const canOn = (perm, co, u=me()) => can(perm,u) && inScope(co?.lineId,u) && !Store.readOnly;
-const lineName = id => (Store.config?.lines||[]).find(l=>l.id===id)?.name || id || '—';
+const lineLabel = l => l.building==='A' ? l.name?.replace(/^STT_(?=A\d+$)/,'') : l.name;
+const lineName = id => {
+  const line=(Store.config?.lines||[]).find(l=>l.id===id);
+  return (line && lineLabel(line)) || id || '—';
+};
 const shiftName = id => (Store.config?.shifts||[]).find(s=>s.id===id)?.name || id || '—';
 const alertCfg = lineId => ({...(Store.config?.alerts?.default||{}), ...((Store.config?.alerts?.byLine||{})[lineId]||{})});
 const stableCfg = lineId => ({...(Store.config?.stableCriteria?.default||{}), ...((Store.config?.stableCriteria?.byLine||{})[lineId]||{})});
@@ -1485,9 +1522,9 @@ const I18N = {
 const tr = s => I18N.tr(s);
 I18N.init();
 
-function LangPicker({dark}){
+function LangPicker(){
   const [l,setL]=useState(I18N.lang);
-  return html`<select class="inp sm" data-notr="1" aria-label="Language" value=${l} style=${'width:auto;min-height:34px;font-weight:600'+(dark?';background:transparent;color:#fff;border-color:rgba(255,255,255,.25)':'')}
+  return html`<select class="inp sm" data-notr="1" aria-label="Language" value=${l} style="width:auto;font-weight:600"
     onChange=${e=>{ const v=e.target.value; setL(v); I18N.set(v); }}>
     ${Object.entries(LANGS).map(([k,v])=>html`<option value=${k}>${v.s} · ${v.l}</option>`)}</select>`;
 }
@@ -1540,7 +1577,7 @@ function gateCheck(co, to){
     add(inScope(co.lineId), 'Chuyền nằm trong phạm vi phân quyền của bạn');
     add(co.modelA, 'Đã chọn Model A');
     add(co.modelB, 'Đã chọn Model B');
-    add(!co.modelA || !co.modelB || co.modelA!==co.modelB || co.reSetup, 'Model A khác Model B (hoặc đánh dấu làm lại setup)');
+    add(!co.modelA || !co.modelB || co.modelA!==co.modelB || co.reSetup, 'Model A và Model B phải khác nhau.');
     add(co.targetMin>0, 'Có thời gian chuyển đổi mục tiêu (Internal)');
     add(!co.targetOverride || (co.targetOverride.reason && co.targetOverride.by), 'Ghi đè Target có lý do và người có quyền');
     const ow=(cfg.users||[]).find(x=>x.id===co.owner);
@@ -1596,11 +1633,11 @@ async function transition(co, to, {note, extraPatch}={}){
     const sopRev=sop && co.refs.sop.revKey ? sop.revisions?.[co.refs.sop.revKey] : null;
     const lib=(sopRev?.steps?.length ? sopRev.steps.map((s,i)=>({id:'SOP'+(i+1), name:s.text, type:s.type||'Internal', stdMin:+s.stdMin||null})) : (Store.config.activityLibrary||[])).filter(a=>a.type!=='External' && a.type!=='Rampup');
     const existing=vals(co.activities);
-    const acts={}; const u=me(); let first=!existing.some(x=>x.startAt && !x.endAt);
+    const acts={}; const u=me();
     let seq=existing.reduce((m,x)=>Math.max(m,x.seq??-1),-1)+1;
     for(const a of lib){
       if(existing.some(x=>x.libId===a.id || (!x.libId && x.name===a.name))) continue;
-      const id=uid('ACT'); const active=first; first=false;
+      const id=uid('ACT'); const active=seq<3;
       acts[id]={id, seq:seq++, libId:a.id, name:a.name, type:a.type||'Internal', stdMin:a.stdMin??null, startAt:active?now:0, endAt:null, startBy:active?u.id:undefined, team:u.name, group:'', delayCode:null, downtime:true, temp:false, tempReason:null, comment:''};
     }
     if(Object.keys(acts).length) patch.activities=acts;
@@ -1609,7 +1646,7 @@ async function transition(co, to, {note, extraPatch}={}){
     if(!co.events?.releasedAt && co.events?.firstPairApprovedAt) ev.releasedAt=now;
     patch.review = {...(co.review||{}), ...(extraPatch?.review||{}), kpiSnapshot: snapshotKpi(co), closedBy:me()?.id, closedAt:now};
   }
-  await coPatch(co, patch, 'status', {before:co.status, after:to, reason:note});
+  if(!await coPatch(co, patch, 'status', {before:co.status, after:to, reason:note})) return false;
   toast(`${co.id}: ${STATUS[to]?.l||to}`, 'ok');
   return true;
 }
@@ -1673,10 +1710,15 @@ async function startActivity(co, a){
 async function stopActivity(co, act, extra={}){
   if(!canOn('co.execute',co)) return toast('Bạn không có quyền bấm giờ.','bad');
   if(!act.startAt || act.endAt) return toast('Hoạt động này chưa bắt đầu hoặc đã hoàn thành.','bad');
-  const now=Date.now(), u=me(), activities={[act.id]:{endAt:now, endBy:u.id, ...extra}};
-  const next=vals(co.activities).filter(a=>a.id!==act.id && !a.startAt && !a.endAt).sort((x,y)=>(x.seq??Infinity)-(y.seq??Infinity))[0];
-  if(next) activities[next.id]={startAt:now, startBy:u.id, team:u.name};
-  await coPatch(co, {activities}, 'timer.stop', {field:act.id, after:act.name});
+  const now=Math.max(Date.now(),act.startAt), u=me(), activities={[act.id]:{endAt:now, endBy:u.id, ...extra}};
+  if(act.seq!=null){
+    const others=vals(co.activities).filter(a=>a.seq!=null && a.id!==act.id);
+    const next=others.filter(a=>!a.endAt).sort(by('seq'))[0];
+    if(next && !others.some(a=>a.startAt && !a.endAt)){
+      activities[next.id]={startAt:Math.max(now,...others.map(a=>a.endAt||0)), startBy:u.id, team:u.name};
+    }
+  }
+  return coPatch(co, {activities}, 'timer.stop', {field:act.id, after:act.name});
 }
 async function editActivity(co, act, patch, reason){
   const closed = co.status==='Closed';
@@ -1768,6 +1810,7 @@ async function deleteCo(co, after){
 }
 /* ===================== UI PRIMITIVES ===================== */
 const IC = {
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4.5 21a7.5 7.5 0 0 1 15 0',
   home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
   box:'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
@@ -1827,7 +1870,7 @@ function ToastHost(){
   return html`<div class="toasts" role="status" aria-live="polite">${Toasts.list.map(t=>html`<div class=${'toast '+t.kind} key=${t.id}>${t.msg}</div>`)}</div>`;
 }
 function useNow(ms=1000){ const [n,setN]=useState(Date.now()); useEffect(()=>{ const i=setInterval(()=>setN(Date.now()),ms); return ()=>clearInterval(i); },[ms]); return n; }
-function Seg({value, options, onChange}){ return html`<div class="seg" role="group">${options.map(o=>html`<button class=${value===o.v?'on':''} onClick=${()=>onChange(o.v)} type="button">${o.l}</button>`)}</div>`; }
+function Seg({value, options, onChange}){ return html`<div class="seg" role="group">${options.map(o=>html`<button class=${value===o.v?'on':''} aria-pressed=${String(value===o.v)} onClick=${()=>onChange(o.v)} type="button">${o.l}</button>`)}</div>`; }
 function Tabs({value, tabs, onChange}){ return html`<div class="tabs" role="tablist">${tabs.map(t=>html`<button role="tab" aria-selected=${value===t.v} class=${value===t.v?'on':''} onClick=${()=>onChange(t.v)}>${t.l}${t.n!=null?html`<span class="cnt">${t.n}</span>`:''}</button>`)}</div>`; }
 function Empty({title, children}){ return html`<div class="empty"><b>${title}</b>${children}</div>`; }
 function Gate({items}){ return html`<ul class="gate-list">${items.map(g=>html`<li><span style=${'color:'+(g.ok?'var(--ok)':'var(--bad)')}><${Icon} n=${g.ok?'check':'x'} s=16/></span><span class=${g.ok?'muted':''}>${g.text}</span></li>`)}</ul>`; }
@@ -2037,8 +2080,11 @@ function Login(){
       const u=sel;
       const permission=Store.mode==='cloud' && Store.config.coNotifications?.[u.id]!==false && pushClient?.requestPushPermission();
       if(await hashPin(u.id,p)!==u.pinHash){ setErr('PIN không đúng.'); setPin(''); return; }
-      if(await permission){
-        try{ await pushClient.enablePush(u.id,p); }
+      if(Store.mode==='cloud' && pushClient?.pushKey){
+        try{
+          await pushClient.authorizePush(u.id,p);
+          if(await permission && !await pushClient.enablePush(u.id)) throw new Error('Push authorization expired');
+        }
         catch{ toast('Chưa bật được thông báo. Kiểm tra quyền và kết nối mạng.','bad'); }
       }
       Session.login(u.id);
@@ -2093,8 +2139,59 @@ function App(){
   return html`${body}<${DialogHost}/><${ToastHost}/>`;
 }
 
+function TopBar({u,alerts,onAlerts,onMenu,mobile}){
+  const [q,setQ]=useState(''), [searching,setSearching]=useState(false);
+  const [account,setAccount]=useState(false), panel=useRef(null);
+  const [offline,setOffline]=useState(!navigator.onLine);
+  useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    window.addEventListener('online',sync); window.addEventListener('offline',sync);
+    return ()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync);};
+  },[]);
+  useEffect(()=>{
+    if(!account) return;
+    const outside=e=>{if(!panel.current?.contains(e.target)) setAccount(false);};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);};
+  },[account]);
+  const search=e=>{
+    e.preventDefault();
+    const s=q.trim().toUpperCase(); if(!s) return;
+    const list=vals(Store.data.changeovers);
+    const hit=list.find(c=>c.id.toUpperCase()===s)||list.find(c=>c.id.toUpperCase().includes(s));
+    if(hit) go('co-'+hit.id);
+    else {sessionStorage.setItem('smed.q',q.trim());go('changeovers');Store.emit();}
+    setQ('');setSearching(false);
+  };
+  const status=offline?'Mất kết nối':Store.readOnly?'Chỉ xem':Store.mode!=='cloud'?'Cục bộ':Store.pending.length?`Chờ đồng bộ ${Store.pending.length}`:'';
+  return html`<header class=${(mobile?'m-top':'topbar')+' toolbar'} onKeyDown=${e=>{
+    if(e.key!=='Escape') return;
+    if(account){setAccount(false);panel.current?.querySelector('button')?.focus();}
+    if(searching)setSearching(false);
+  }}>
+    ${!searching && html`<button class=${mobile?'icon-btn':'icon-btn menu-btn'} onClick=${onMenu} aria-label="Mở menu"><${Icon} n="menu"/></button>`}
+    ${(!mobile||searching) && html`<form class=${searching?'grow':'grow search-wide'} onSubmit=${search}><input class="inp" id="top-q" type="search" placeholder="Tìm Chuyển đổi ID, model, chuyền…" value=${q} onInput=${e=>setQ(e.target.value)} aria-label="Tìm kiếm" style=${searching?'':'max-width:380px'}/></form>`}
+    <button class=${searching?'icon-btn':'icon-btn search-open'} aria-label=${searching?'Đóng':'Tìm kiếm'} onClick=${()=>{
+      setSearching(!searching);if(!searching)requestAnimationFrame(()=>document.getElementById('top-q')?.focus());
+    }}><${Icon} n=${searching?'x':'search'}/></button>
+    <div style=${searching?'display:none':'display:flex;align-items:center;gap:2px'}>
+      <button class="icon-btn" onClick=${onAlerts} aria-label="Cảnh báo"><${Icon} n="bell"/>${alerts.length?html`<span class="m-dot">${alerts.length}</span>`:''}</button>
+      <${ReminderSettings} key=${u.id} u=${u}/>
+      <div class="account" ref=${panel}>
+        <button class="account-btn" aria-label=${u.name} aria-expanded=${String(account)} onClick=${()=>setAccount(!account)}><${Icon} n="user"/><span>${u.name.trim().split(/\s+/).pop()}</span></button>
+        ${account && html`<div class="account-panel col">
+          <b>${u.name}</b><span class="small muted">${roleName(u.role)}</span>
+          <div class="row-sb"><span class="small">Ngôn ngữ</span><${LangPicker}/></div>
+          <button class="btn btn-ghost" onClick=${()=>{setAccount(false);go('admin');}}><${Icon} n="gear"/>Cài đặt</button>
+          <button class="btn btn-ghost" onClick=${()=>Session.logout()}><${Icon} n="out"/>Đăng xuất</button>
+        </div>`}
+      </div>
+    </div>
+  </header>${status && html`<div role="status" class="note warn">${status}</div>`}`;
+}
 function Shell({route, u}){
-  const [open,setOpen]=useState(false); const [showAlerts,setShowAlerts]=useState(false); const [q,setQ]=useState('');
+  const [open,setOpen]=useState(false); const [showAlerts,setShowAlerts]=useState(false);
   const alerts=alertsForMe(computeAlerts());
   const d=Store.data;
   const myTasks = vals(d.changeovers).filter(c=>['Planned','Preparing','Ready'].includes(c.status) && inScope(c.lineId)).flatMap(c=>vals(c.checklist).filter(t=>!['Done','NA'].includes(t.status) && (t.ownerUser===u.id || t.ownerRole===u.role))).length;
@@ -2120,7 +2217,6 @@ function Shell({route, u}){
   else if(route==='reports') page = can('reports') ? html`<${Reports}/>` : html`<${Empty} title="Không có quyền xem báo cáo"><//>`;
   else if(route==='admin') page=html`<${Settings}/>`;
   else page=html`<${Empty} title="Không tìm thấy trang">Quay về <a href="#dashboard">Dashboard</a><//>`;
-  const search=e=>{ e.preventDefault(); const s=q.trim().toUpperCase(); if(!s) return; const hit=Object.values(d.changeovers).find(c=>c.id.toUpperCase()===s) || Object.values(d.changeovers).find(c=>c.id.toUpperCase().includes(s)); if(hit){ go('co-'+hit.id); setQ(''); } else { sessionStorage.setItem('smed.q', q.trim()); go('changeovers'); setQ(''); Store.emit(); } };
   const seedBanner = Store.seedNewer?html`<div class="note warn small row-sb"><span>File này chứa dữ liệu đóng gói mới hơn (${fmtDTs(Store.seedInfo.at)}). Thiết bị đang dùng dữ liệu cũ hơn.</span>${can('backup')?html`<button class="btn btn-sm" onClick=${async()=>{ const r=await ask({title:'Nạp dữ liệu đóng gói', danger:true, okText:'Nạp dữ liệu', body:'Dữ liệu trên thiết bị này sẽ được thay bằng dữ liệu đóng gói trong file. Thay đổi chưa sao lưu trên thiết bị sẽ mất.'}); if(r){ Store.applySeed(); toast('Đã nạp dữ liệu đóng gói','ok'); } }}>Nạp dữ liệu đóng gói</button>`:''}</div>`:'';
   const demoBanner = hasDemo?html`<div class="demo-banner"><span class="tag demo">DEMO</span><span class="grow">Hệ thống đang chứa dữ liệu demo (gắn nhãn). Báo cáo thực tế nên lọc bỏ demo; Admin xóa trong Cài đặt → Sao lưu & dữ liệu trước khi chạy thật.</span></div>`:'';
   const alertModal = showAlerts?html`<${Modal} title=${`Cảnh báo (${alerts.length})`} onClose=${()=>setShowAlerts(false)}><${AlertList} alerts=${alerts} onGo=${()=>setShowAlerts(false)}/><//>`:'';
@@ -2137,14 +2233,7 @@ function Shell({route, u}){
         <div class="tiny" style="opacity:.6">v${APP_VERSION} · ${Store.mode==='cloud'?'Cloud':'Cục bộ'}</div></div>
     </aside>
     <div class="main">
-      <header class="topbar">
-        <button class="icon-btn menu-btn" onClick=${()=>setOpen(true)} aria-label="Mở menu"><${Icon} n="menu"/></button>
-        <form class="grow row" onSubmit=${search} style="flex-wrap:nowrap"><input class="inp" id="top-q" style="max-width:380px" placeholder="Tìm Chuyển đổi ID, model, chuyền…" value=${q} onInput=${e=>setQ(e.target.value)} aria-label="Tìm kiếm"/></form>
-        ${Store.mode==='cloud' ? html`<span class=${'mode-chip '+(Store.pending.length?'mode-local':'mode-cloud')} title="Dữ liệu dùng chung, cập nhật thời gian thực">${Store.pending.length?`Chờ đồng bộ ${Store.pending.length}`:(Store.readOnly?'Chỉ xem':'Đồng bộ')}</span>` : html`<span class="mode-chip mode-local" title="Dữ liệu chỉ lưu trên trình duyệt của thiết bị này">Cục bộ</span>`}
-        <${LangPicker}/>
-        <button class="btn btn-sm btn-ghost" onClick=${()=>Session.logout()} title="Đăng xuất để người khác đăng nhập"><${Icon} n="users"/><span class="hide-sm">${u.name} · ${roleName(u.role)}</span></button>
-        <button class="icon-btn" style="position:relative" onClick=${()=>setShowAlerts(true)} aria-label="Cảnh báo"><${Icon} n="bell"/>${alerts.length?html`<span style="position:absolute;top:2px;right:2px;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-weight:700">${alerts.length}</span>`:''}</button>
-      </header>
+      <${TopBar} u=${u} alerts=${alerts} onMenu=${()=>setOpen(true)} onAlerts=${()=>setShowAlerts(true)}/>
       <main class="content">
         ${banners}
         ${page}
@@ -2154,20 +2243,12 @@ function Shell({route, u}){
   </div>`;
 }
 
-const M_TITLES={dashboard:'Tổng quan', changeovers:'Chuyển đổi', prep:'Chuẩn bị', quality:'Quality Gate', models:'Model Library', sops:'Standard Work / SOP', kaizen:'Kaizen & AI Coach', reports:'Báo cáo', admin:'Cài đặt'};
 function MobileShell({u, active, badges, alerts, onAlerts, page, banners, modal}){
-  const [more,setMore]=useState(false); const [q,setQ]=useState(''); const [srch,setSrch]=useState(false);
+  const [more,setMore]=useState(false);
   const tabs=[{r:'dashboard',l:'Tổng quan',i:'home'},{r:'changeovers',l:'Chuyển đổi',i:'swap'},{r:'prep',l:'Chuẩn bị',i:'box'},{r:'quality',l:'Quality',i:'shield'}];
   const inMore=!tabs.some(t=>t.r===active);
-  const search=e=>{ e.preventDefault(); const s=q.trim().toUpperCase(); if(!s) return; const d=Store.data; const hit=Object.values(d.changeovers).find(c=>c.id.toUpperCase()===s)||Object.values(d.changeovers).find(c=>c.id.toUpperCase().includes(s)); if(hit) go('co-'+hit.id); else { sessionStorage.setItem('smed.q', q.trim()); go('changeovers'); Store.emit(); } setQ(''); setSrch(false); };
   return html`<div class="m-app">
-    <header class="m-top">
-      <${BrandMark} size=${32}/>
-      ${srch ? html`<form class="grow" onSubmit=${search}><input class="inp" id="m-q" autofocus placeholder="Tìm Chuyển đổi ID, model, chuyền…" value=${q} onInput=${e=>setQ(e.target.value)} style="min-height:38px"/></form>`
-        : html`<div class="m-title">${M_TITLES[active]||'SMED'}</div>`}
-      <button class="icon-btn" onClick=${()=>setSrch(!srch)} aria-label="Tìm kiếm"><${Icon} n=${srch?'x':'search'}/></button>
-      <button class="icon-btn" style="position:relative" onClick=${onAlerts} aria-label="Cảnh báo"><${Icon} n="bell"/>${alerts.length?html`<span class="m-dot">${alerts.length}</span>`:''}</button>
-    </header>
+    <${TopBar} mobile u=${u} alerts=${alerts} onMenu=${()=>setMore(true)} onAlerts=${onAlerts}/>
     <main class="content m-content">${banners}${page}</main>
     <nav class="m-tabs" aria-label="Điều hướng chính">
       ${tabs.map(t=>html`<button class=${active===t.r?'on':''} onClick=${()=>go(t.r)}><${Icon} n=${t.i}/><span>${t.l}</span>${badges[t.r]?html`<i class="badge">${badges[t.r]}</i>`:''}</button>`)}
@@ -2178,7 +2259,6 @@ function MobileShell({u, active, badges, alerts, onAlerts, page, banners, modal}
       <div class="m-grid">${NAV.filter(n=>!n.perm||can(n.perm)).filter(n=>!tabs.some(t=>t.r===n.r)).map(n=>html`<button class=${active===n.r?'on':''} onClick=${()=>{ setMore(false); go(n.r); }}><${Icon} n=${n.i} s=22/><span>${n.l}</span></button>`)}</div>
       <div class="col" style="gap:10px">
         <div class="row-sb"><span class="small muted">Giao diện</span><${ViewPicker}/></div>
-        <div class="row-sb"><span class="small muted">Ngôn ngữ</span><${LangPicker}/></div>
         <div class="row-sb small muted"><span>v${APP_VERSION} · ${Store.mode==='cloud'?(Store.pending.length?`Chờ đồng bộ ${Store.pending.length}`:'Đồng bộ'):'Cục bộ'}</span></div>
         <button class="btn" onClick=${()=>{ setMore(false); Session.logout(); }}><${Icon} n="out"/>Đăng xuất · Đổi người dùng</button>
       </div></div></div>`:''}
@@ -2229,7 +2309,7 @@ function FilterBar({f, setF}){
     <${Field} label="Từ ngày"><input class="inp sm" id="f-from" type="date" value=${f.from} onInput=${e=>S('from',e.target.value)}/><//>
     <${Field} label="Đến ngày"><input class="inp sm" id="f-to" type="date" value=${f.to} onInput=${e=>S('to',e.target.value)}/><//>
     ${isAdm?html`<${Field} label="Xưởng"><select class="inp sm" id="f-bld" value=${f.building||''} onChange=${e=>setF({...f,building:e.target.value,line:''})}><option value="">Tất cả</option>${[...new Set((cfg.lines||[]).map(l=>l.building).filter(Boolean))].map(b=>html`<option>${b}</option>`)}</select><//>`:''}
-    <${Field} label="Chuyền"><select class="inp sm" id="f-line" value=${f.line} onChange=${e=>S('line',e.target.value)}><option value="">Tất cả</option>${(cfg.lines||[]).filter(l=>inScope(l.id) && (!isAdm||!f.building||l.building===f.building)).map(l=>html`<option value=${l.id}>${l.name}</option>`)}</select><//>
+    <${Field} label="Chuyền"><select class="inp sm" id="f-line" value=${f.line} onChange=${e=>S('line',e.target.value)}><option value="">Tất cả</option>${(cfg.lines||[]).filter(l=>inScope(l.id) && (!isAdm||!f.building||l.building===f.building)).map(l=>html`<option value=${l.id}>${lineLabel(l)}</option>`)}</select><//>
     <${Field} label="Model"><select class="inp sm" id="f-model" value=${f.model} onChange=${e=>S('model',e.target.value)}><option value="">Tất cả</option>${models.map(m=>html`<option value=${m.id}>${m.code}</option>`)}</select><//>
     <${Field} label="Loại"><select class="inp sm" id="f-type" value=${f.type||''} onChange=${e=>S('type',e.target.value)}><option value="">Tất cả</option><option value="planned">Có kế hoạch</option><option value="unplanned">Đột xuất</option></select><//>
     <${Field} label="Trạng thái"><select class="inp sm" id="f-st" value=${f.status} onChange=${e=>S('status',e.target.value)}><option value="">Tất cả</option>${Object.entries(STATUS).map(([k,v])=>html`<option value=${k}>${v.l}</option>`)}</select><//>
@@ -2272,7 +2352,7 @@ function Dashboard(){
   ];
   return html`
     <div class="row-sb"><div><div class="eyebrow">${Store.config.site?.name} · ${fmtD(now)}</div><h1>Tổng quan chuyển đổi</h1></div>
-      <div class="row">${can('co.create')||can('co.unplanned')?html`<button class="btn btn-primary" onClick=${()=>go('new')}><${Icon} n="plus"/>Tạo chuyển đổi</button>`:''}</div></div>
+      ${can('co.create')||can('co.unplanned')?html`<button class="btn btn-primary" onClick=${()=>go('new')}><${Icon} n="plus"/>Tạo chuyển đổi</button>`:''}</div>
     <${FilterBar} f=${f} setF=${setF}/>
     <div class="grid kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${cards.map(c=>html`<button class="kpi" onClick=${()=>setDrill({title:c.l, list:c.list})}>
       <span class="l">${c.l}</span><span class="v" style=${c.tone==='bad'?'color:var(--bad)':''}>${c.v}<small>${c.u}</small></span><span class="d faint">${c.d}</span></button>`)}</div>
@@ -2320,41 +2400,61 @@ function CoList(){
   return html`<div class="row-sb"><h1>Chuyển đổi</h1><div class="row">${can('co.create')||can('co.unplanned')?html`<button class="btn" onClick=${()=>setImp(true)}><${Icon} n="upload"/>Nhập từ Excel</button><button class="btn btn-primary" onClick=${()=>go('new')}><${Icon} n="plus"/>Tạo chuyển đổi</button>`:''}</div></div>
     ${imp?html`<${ImportCoModal} onClose=${()=>setImp(false)}/>`:''}
     <div class="row"><input class="inp" id="col-q" style="max-width:340px" placeholder="Tìm theo ID, model, chuyền, người phụ trách, trạng thái…" value=${q} onInput=${e=>setQ(e.target.value)}/>
-      <select class="inp" id="col-line" style="max-width:200px" value=${line} onChange=${e=>setLine(e.target.value)}><option value="">Mọi chuyền</option>${(Store.config.lines||[]).map(l=>html`<option value=${l.id}>${l.name}</option>`)}</select>
+      <select class="inp" id="col-line" style="max-width:200px" value=${line} onChange=${e=>setLine(e.target.value)}><option value="">Mọi chuyền</option>${(Store.config.lines||[]).map(l=>html`<option value=${l.id}>${lineLabel(l)}</option>`)}</select>
       <input class="inp" id="col-date" type="date" style="max-width:180px" value=${date} onInput=${e=>setDate(e.target.value)} aria-label="Lọc theo ngày"/></div>
     <${Tabs} value=${tab} onChange=${setTab} tabs=${[{v:'active',l:'Đang mở',n:groups.active.length},{v:'draft',l:'Nháp',n:groups.draft.length},{v:'closed',l:'Đã đóng',n:groups.closed.length},{v:'cancelled',l:'Đã hủy',n:groups.cancelled.length},{v:'all',l:'Tất cả',n:all.length}]}/>
     <${CoTable} list=${list} deletable=${true}/>`;
 }
 
 /* ---------- 4.2 Tạo kế hoạch ---------- */
+const PLAN_ROLES=['leader','ie','tech','qa','material'];
+function planAssignments(lineId){
+  const assigned={};
+  const users=(Store.config.users||[]).filter(u=>u.active!==false && inScope(lineId,u));
+  const history=vals(Store.data.changeovers)
+    .filter(c=>c.lineId===lineId && !c.isDemo && !['Draft','Cancelled'].includes(c.status))
+    .sort((a,b)=>(b.createdAt||b.plannedStart||0)-(a.createdAt||a.plannedStart||0));
+  for(const role of PLAN_ROLES){
+    const eligible=users.filter(u=>u.role===role);
+    const direct=eligible.filter(u=>u.lines?.includes(lineId) && !u.lines.includes('*'));
+    const pool=direct.length?direct:eligible;
+    const recent=history.find(c=>pool.some(u=>u.id===c.assigned?.[role]));
+    assigned[role]=lineId ? recent?.assigned[role] || pool[0]?.id || null : null;
+  }
+  return assigned;
+}
 function PlanForm({co, onDone}){
   const cfg=Store.config; const u=me();
   const firstLine=(cfg.lines||[]).find(l=>l.status!=='Inactive' && inScope(l.id));
   const nextHour=Math.ceil(Date.now()/3600000)*3600000+3600000;
-  const [f,setF]=useState(()=> co ? {lineId:co.lineId, shiftId:co.shiftId, modelA:co.modelA||'', modelB:co.modelB||'', reSetup:!!co.reSetup, plannedStart:toLocalInput(co.plannedStart), owner:co.owner, orderRef:co.orderRef||'', qty:co.qty||'', assigned:{...(co.assigned||{})}, notes:co.notes||'', risk:co.risk||'', ov:!!co.targetOverride, ovMin:co.targetOverride?.to??'', ovReason:co.targetOverride?.reason||''}
-    : {lineId:firstLine?.id||'', shiftId:'', modelA:'', modelB:'', reSetup:false, plannedStart:toLocalInput(nextHour), owner:u.id, orderRef:'', qty:'', assigned:{leader:u.role==='leader'?u.id:''}, notes:'', risk:'', ov:false, ovMin:'', ovReason:''});
+  const [f,setF]=useState(()=>({
+    lineId:co?.lineId||firstLine?.id||'', coType:co?.coType||'planned',
+    unpCode:co?.unplanned?.code||'', unpNote:co?.unplanned?.note||'',
+    modelA:co?.modelA||'', modelB:co?.modelB||'', plannedStart:toLocalInput(co?co.plannedStart:nextHour),
+    owner:co?co.owner:u.id, assigned:co?{...co.assigned}:planAssignments(firstLine?.id)
+  }));
   const S=(k,v)=>setF(p=>({...p,[k]:v}));
   const ps=fromLocalInput(f.plannedStart);
   const unp=f.coType==='unplanned';
   useEffect(()=>{ if(!co && sessionStorage.getItem('smed.newtype')==='unplanned'){ sessionStorage.removeItem('smed.newtype'); setType('unplanned'); } },[]);
-  const setType=t=>setF(p=>{ const n={...p, coType:t}; if(t==='unplanned' && !co){ n.plannedStart=toLocalInput(Date.now()); const sh=(cfg.shifts||[]).find(s=>shiftWindowContains(s,Date.now())); if(sh) n.shiftId=sh.id; } return n; });
-  useEffect(()=>{ if(!f.shiftId && ps){ const sh=(cfg.shifts||[]).find(s=>shiftWindowContains(s,ps)); if(sh) S('shiftId',sh.id); } },[f.plannedStart]);
+  const setType=t=>setF(p=>p.coType===t?p:{...p,coType:t,
+    plannedStart:co?p.plannedStart:t==='unplanned'?toLocalInput(Date.now()):p.savedStart||toLocalInput(nextHour),
+    savedStart:p.coType==='planned'?p.plannedStart:p.savedStart});
+  const setLine=lineId=>setF(p=>({...p,lineId,owner:u.id,assigned:planAssignments(lineId)}));
   const std=findStandard(f.lineId, f.modelA, f.modelB, ps||Date.now());
-  const target = f.ov && f.ovMin!=='' ? +f.ovMin : std?.targetMin ?? null;
+  const samePlan=co && co.lineId===f.lineId && co.modelA===f.modelA && co.modelB===f.modelB;
+  const override=samePlan?co.targetOverride||null:null;
+  const target=override?.to??std?.targetMin??null;
+  const reSetup=!!(samePlan && co.reSetup);
+  const sameModel=f.modelA && f.modelA===f.modelB && !reSetup;
   const models=vals(Store.data.models).filter(m=>m.status!=='Inactive');
-  const sh=(cfg.shifts||[]).find(s=>s.id===f.shiftId);
-  const errs={
-    modelB: !f.modelB?'Bắt buộc':'' , same: f.modelA && f.modelA===f.modelB && !f.reSetup ? 'Model A và B trùng nhau – chỉ cho phép khi là re-setup' : '',
-    shift: !unp && ps && sh && !shiftWindowContains(sh,ps) ? `Giờ bắt đầu nằm ngoài ${sh.name} (${sh.start}–${sh.end})` : '',
-    ov: f.ov && (!f.ovReason.trim() || f.ovMin==='') ? 'Ghi đè cần giá trị và lý do' : '',
-  };
   const build = () => {
     const base = co ? clone(co) : {};
     const autoShift = ps ? (cfg.shifts||[]).find(s=>shiftWindowContains(s,ps))?.id : '';
-    const d = {...base, siteId:cfg.site?.id, lineId:f.lineId, shiftId:autoShift||f.shiftId||'', modelA:f.modelA||null, modelB:f.modelB||null, reSetup:f.reSetup, plannedStart:ps, owner:f.owner, orderRef:f.orderRef, qty:f.qty===''?null:+f.qty,
+    const d = {...base, siteId:cfg.site?.id, lineId:f.lineId, shiftId:autoShift||'', modelA:f.modelA||null, modelB:f.modelB||null, reSetup, plannedStart:ps, owner:f.owner, orderRef:base.orderRef??'', qty:base.qty??null,
       coType:f.coType, unplanned: unp ? {code:f.unpCode||null, note:f.unpNote, by:u.id, at:Date.now()} : null,
-      assigned:f.assigned, notes:f.notes, risk:f.risk, targetMin:target, baselineMin:std?.baselineMin??null, standardRef: std?{id:std.id, rev:std.rev}:null,
-      targetOverride: f.ov ? {from:std?.targetMin??null, to:+f.ovMin, reason:f.ovReason, by:can('target.override')?u.id:null, at:Date.now()} : null};
+      assigned:f.assigned, notes:base.notes??'', risk:base.risk??'', targetMin:target, baselineMin:std?.baselineMin??null, standardRef: std?{id:std.id, rev:std.rev}:null,
+      targetOverride:override};
     return d;
   };
   const save = async (confirm) => {
@@ -2362,74 +2462,73 @@ function PlanForm({co, onDone}){
     if(unp && !f.unpCode) return toast('Chọn lý do chuyển đổi đột xuất.','bad');
     if(!f.lineId) return toast('Chọn chuyền.','bad');
     if(!inScope(f.lineId)) return toast('Chuyền ngoài phạm vi phân quyền.','bad');
-    if(f.ov && !can('target.override')) return toast('Bạn không có quyền ghi đè target (Prod Supervisor/IE).','bad');
+    if(sameModel) return toast('Model A và Model B phải khác nhau.','bad');
     let d=build();
     if(!co){
       d = {...d, id:newCoId(f.lineId, ps||Date.now()), status:'Draft', statusAt:Date.now(), createdBy:u.id, createdAt:Date.now(), events:{}, activities:{}, trials:{}, rampup:{}, approvals:{}, attachments:{}, comparison:{rows:{}}, isDemo:false};
       Object.assign(d, buildChecklist(d));
       const e=auditEntry('create', d.id, {after:'Draft'}); d.audit={[e.id]:e};
-      await Store.set('changeovers', d.id, d);
+      if(!await Store.set('changeovers', d.id, d)) return;
     } else {
       if(!['Draft','Planned'].includes(co.status)) return toast('Chỉ sửa kế hoạch ở trạng thái Nháp / Đã lập kế hoạch.','bad');
       if(co.status==='Planned' && !can('co.plan')) return toast('Kế hoạch đã xác nhận – chỉ Prod Supervisor được sửa.','bad');
       const changed={}; for(const k of ['lineId','shiftId','modelA','modelB','plannedStart','owner','targetMin']) if(co[k]!==d[k]) changed[k]=[co[k],d[k]];
       const patch={...d}; delete patch.audit; delete patch.checklist; delete patch.activities; delete patch.trials; delete patch.approvals;
-      if(co.plannedStart!==d.plannedStart){ const cl={}; vals(co.checklist).forEach(t=>{ if(t.dueOffsetMin!=null) cl[t.id]={dueAt:d.plannedStart-(t.dueOffsetMin)*60000}; }); patch.checklist=cl; }
+      const cl={};
+      for(const t of vals(co.checklist)){
+        const slot=ROLE_SLOT[t.ownerRole], changes={};
+        if(co.plannedStart!==d.plannedStart && t.dueOffsetMin!=null) changes.dueAt=d.plannedStart-t.dueOffsetMin*60000;
+        if(slot && co.assigned?.[slot]!==d.assigned[slot] && (!t.ownerUser || t.ownerUser===co.assigned?.[slot])) changes.ownerUser=d.assigned[slot]||null;
+        if(Object.keys(changes).length) cl[t.id]=changes;
+      }
+      if(Object.keys(cl).length) patch.checklist=cl;
       if(co.modelA!==d.modelA || co.modelB!==d.modelB){ if(co.status==='Planned') Object.assign(patch, buildComparison(d)); }
-      await coPatch(co, patch, 'plan.edit', {before:Object.fromEntries(Object.entries(changed).map(([k,v])=>[k,v[0]])), after:Object.fromEntries(Object.entries(changed).map(([k,v])=>[k,v[1]]))});
+      if(!await coPatch(co, patch, 'plan.edit', {before:Object.fromEntries(Object.entries(changed).map(([k,v])=>[k,v[0]])), after:Object.fromEntries(Object.entries(changed).map(([k,v])=>[k,v[1]]))})) return;
     }
     toast(co?'Đã cập nhật kế hoạch':'Đã lưu nháp '+d.id,'ok');
-    if(confirm){ const ok=await transition(coById(d.id)||d, 'Planned'); if(!ok){ go('co-'+d.id); onDone&&onDone(); return; }
-      await transition(coById(d.id), 'Preparing', {note:unp?'Đột xuất – bắt đầu chuẩn bị ngay':'Tự động bắt đầu chuẩn bị'}); sessionStorage.setItem('smed.tab','prep'); }
+    if(confirm){ const ok=await transition(d, 'Planned'); if(!ok){ go('co-'+d.id); onDone&&onDone(); return; }
+      if(await transition({...d,status:'Planned'}, 'Preparing', {note:unp?'Đột xuất – bắt đầu chuẩn bị ngay':'Tự động bắt đầu chuẩn bị'})) sessionStorage.setItem('smed.tab','prep'); }
     if(onDone) onDone(); else go('co-'+d.id);
   };
-  const preview = gateCheck({...build(), checklist:{x:1}}, 'Planned');
-  const roleCount = r => (cfg.users||[]).filter(u=>u.active!==false && u.role===r && ((u.lines||['*']).includes('*') || (u.lines||[]).includes(f.lineId))).length;
-  const missingRoles = ['leader','ie','tech','qa','material'].filter(r=>!roleCount(r));
-  const roleSel = r => html`<${Field} label=${ROLES[r]} req=${!unp||r==='leader'} hint=${roleCount(r)?'':html`<span style="color:var(--warn)">Chưa có ${ROLES[r]} cho chuyền này – thêm ở Cài đặt → Người dùng</span>`}><${UserSel} value=${f.assigned[r]} role=${r} lineId=${f.lineId} onChange=${v=>S('assigned',{...f.assigned,[r]:v})}/><//>`;
-  return html`<div class="col">
+  const roleSel = r => html`<${Field} label=${ROLES[r]} req=${!unp||r==='leader'}><${UserSel} value=${f.assigned[r]} role=${r} lineId=${f.lineId} onChange=${v=>S('assigned',{...f.assigned,[r]:v})}/><//>`;
+  return html`<div class="col" style="width:100%;max-width:960px;margin-inline:auto">
     ${!co?html`<div class="row"><button class="btn btn-ghost btn-sm" onClick=${()=>history.back()}><${Icon} n="back"/>Quay lại</button></div><h1>${unp?'Tạo chuyển đổi đột xuất':'Tạo kế hoạch chuyển đổi'}</h1>`:''}
-    <div class="card" style=${unp?'border-color:var(--bad)':''}><div class="row-sb"><div><div class="eyebrow">Loại chuyển đổi</div><div class="small muted">${unp?'Không có kế hoạch trước – tạo tại chuyền và bắt đầu chuẩn bị ngay. Chỉ bắt buộc Team Leader; checklist hạn 20 phút.':'Có kế hoạch – lập trước, đủ phân công 5 vai trò, Prod Supervisor xác nhận.'}</div></div>
-      <${Seg} value=${f.coType} onChange=${setType} options=${[{v:'planned',l:'Có kế hoạch'},{v:'unplanned',l:'Không có kế hoạch (đột xuất)'}]}/></div>
+    <div id="plan-type">
+      <${Seg} value=${f.coType} onChange=${setType} options=${[{v:'planned',l:'Có kế hoạch'},{v:'unplanned',l:'Đột xuất'}]}/>
       ${unp?html`<div class="grid g2" style="gap:10px;margin-top:12px">
         <${Field} label="Lý do đột xuất" req><select class="inp" id="pf-unp" value=${f.unpCode} onChange=${e=>S('unpCode',e.target.value)}><option value="">— chọn —</option>${unplannedReasons().map(r=>html`<option value=${r.code}>${r.code} – ${r.reason}</option>`)}</select><//>
         <${Field} label="Ghi chú lý do" req=${f.unpCode==='UNP06'}><input class="inp" id="pf-unpn" value=${f.unpNote} onInput=${e=>S('unpNote',e.target.value)} placeholder="VD: khách yêu cầu đổi PO 4512 sang ngày mai"/><//></div>`:''}</div>
-    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)" id="plan-grid">
+    <div class="col" id="plan-grid">
       <div class="col">
-        <div class="card"><div class="card-h"><h3>Chuyền & thời gian</h3>${co?html`<span class="mono small">${co.id}</span>`:html`<span class="small muted">ID tự sinh khi lưu, không sửa được</span>`}</div>
+        <div class="card"><div class="card-h"><h3>Chuyền & thời gian</h3>${co?html`<span class="mono small">${co.id}</span>`:''}</div>
           <div class="grid g2" style="gap:10px">
-            <${Field} label="Chuyền" req><select class="inp" id="pf-line" value=${f.lineId} onChange=${e=>S('lineId',e.target.value)}>${(cfg.lines||[]).filter(l=>l.status!=='Inactive' && inScope(l.id)).map(l=>html`<option value=${l.id}>${l.name}${l.building?' · '+l.building:''}</option>`)}</select><//>
+            <${Field} label="Chuyền" req><select class="inp" id="pf-line" value=${f.lineId} onChange=${e=>setLine(e.target.value)}>${(cfg.lines||[]).filter(l=>l.status!=='Inactive' && inScope(l.id)).map(l=>html`<option value=${l.id}>${lineLabel(l)}${l.building?' · '+l.building:''}</option>`)}</select><//>
             <${Field} label=${unp?"Thời điểm dừng chuyền (đột xuất)":"Ngày/giờ dừng chuyền dự kiến"} req><input class="inp" id="pf-start" type="datetime-local" value=${f.plannedStart} onInput=${e=>S('plannedStart',e.target.value)}/><//>
           </div></div>
-        <div class="card"><div class="card-h"><h3>Model</h3><a class="small" href="#models">Model Library →</a></div>
+        <div class="card"><div class="card-h"><h3>Model</h3></div>
           <div class="grid g2" style="gap:10px">
             <${Field} label="Model A (đang chạy)" req><select class="inp" id="pf-a" value=${f.modelA} onChange=${e=>S('modelA',e.target.value)}><option value="">— chọn —</option>${models.map(m=>html`<option value=${m.id}>${modelText(m)}${m.isDemo?' [DEMO]':''}</option>`)}</select><//>
-            <${Field} label="Model B (chuyển sang)" req err=${errs.same}><select class="inp" id="pf-b" value=${f.modelB} onChange=${e=>S('modelB',e.target.value)}><option value="">— chọn —</option>${models.map(m=>html`<option value=${m.id}>${modelText(m)}${m.isDemo?' [DEMO]':''}</option>`)}</select><//>
+            <${Field} label="Model B (chuyển sang)" req err=${sameModel?'Model A và Model B phải khác nhau.':''}><select class="inp" id="pf-b" value=${f.modelB} onChange=${e=>S('modelB',e.target.value)}><option value="">— chọn —</option>${models.map(m=>html`<option value=${m.id}>${modelText(m)}${m.isDemo?' [DEMO]':''}</option>`)}</select><//>
           </div>
-          <label class="chk" style="margin-top:8px"><input type="checkbox" id="pf-re" checked=${f.reSetup} onChange=${e=>S('reSetup',e.target.checked)}/> Re-setup cùng model (định nghĩa riêng)</label>
         </div>
         <div class="card"><div class="card-h"><h3>Phân công</h3></div>
-          ${missingRoles.length?html`<div class="note warn small" style="margin-bottom:10px">Danh sách chọn chỉ hiện người dùng đúng vai trò và có quyền trên chuyền đã chọn. Hệ thống chưa có: <b>${missingRoles.map(r=>ROLES[r]).join(', ')}</b>. ${can('config.system')?html`<a href="#admin">Thêm người dùng trong Cài đặt → Người dùng</a> (có thể dán danh sách từ Excel).`:'Nhờ System Admin thêm tài khoản.'} Có thể lưu nháp trước rồi phân công sau.</div>`:''}
           <div class="grid g3" style="gap:10px">
-            <${Field} label="Chuyển đổi owner" req><${UserSel} value=${f.owner} lineId=${f.lineId} onChange=${v=>S('owner',v)}/><//>
-            ${['leader','ie','tech','qa','material'].map(roleSel)}
+            <${Field} label="Người chủ trì" req><${UserSel} value=${f.owner} lineId=${f.lineId} onChange=${v=>S('owner',v)}/><//>
+            ${PLAN_ROLES.map(roleSel)}
           </div></div>
-        <div class="card">
-          <${Field} label="Ghi chú"><textarea class="inp" id="pf-notes" value=${f.notes} onInput=${e=>S('notes',e.target.value)}></textarea><//></div>
       </div>
       <div class="col">
         <div class="card" style="padding:12px 14px"><div class="row-sb"><div class="eyebrow">Thời gian mục tiêu (Internal)</div><div class="num" style="font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1">${target??'—'}<small style="font-size:13px" class="muted"> phút</small></div></div>
-          <label class="chk small" style="margin-top:6px"><input type="checkbox" id="pf-ov" checked=${f.ov} disabled=${!can('target.override')} onChange=${e=>S('ov',e.target.checked)}/> Ghi đè Target</label>
-          ${f.ov?html`<div class="col" style="margin-top:8px;gap:8px"><${Field} label="Target mới (phút)" req><input class="inp" id="pf-ovmin" type="number" min="1" value=${f.ovMin} onInput=${e=>S('ovMin',e.target.value)}/><//><${Field} label="Lý do ghi đè" req err=${errs.ov}><textarea class="inp" id="pf-ovr" value=${f.ovReason} onInput=${e=>S('ovReason',e.target.value)}></textarea><//></div>`:''}
+          ${f.modelA && f.modelB && !target?html`<div class="small">Chưa có thời gian mục tiêu theo tiêu chuẩn.</div>`:''}
         </div>
-        <div class="col" style="gap:8px">
-          ${unp&&!co?html`<button class="btn btn-bad btn-xl" id="pf-confirm" onClick=${()=>save(true)} disabled=${!can('co.unplanned')}>Tạo & bắt đầu chuẩn bị ngay</button>`
-            :html`<button class="btn btn-primary btn-xl" id="pf-confirm" onClick=${()=>save(true)} disabled=${!(unp?can('co.unplanned'):can('co.plan'))} title=${can('co.plan')?'':'Chỉ Prod Supervisor xác nhận kế hoạch'}>Lưu & xác nhận kế hoạch</button>`}
+        <div class="row" style="gap:8px;justify-content:flex-end">
           <button class="btn" id="pf-draft" onClick=${()=>save(false)}>${co?'Lưu thay đổi':'Lưu nháp'}</button>
+          ${unp&&!co?html`<button class="btn btn-bad btn-xl" id="pf-confirm" onClick=${()=>save(true)} disabled=${!can('co.unplanned')}>Tạo & bắt đầu chuẩn bị ngay</button>`
+            :html`<button class="btn btn-primary" id="pf-confirm" onClick=${()=>save(true)} disabled=${!(unp?can('co.unplanned'):can('co.plan'))} title=${can('co.plan')?'':'Chỉ Prod Supervisor xác nhận kế hoạch'}>Tạo kế hoạch chuyển đổi</button>`}
         </div>
       </div>
     </div>
-    <style>@media (max-width:1000px){#plan-grid{grid-template-columns:minmax(0,1fr)!important}}</style></div>`;
+    <style>#plan-type .seg{display:flex;width:fit-content;margin-inline:auto}#plan-type button{padding:0 16px;min-height:44px}#plan-type button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}#plan-type button:hover{text-decoration:underline}#plan-grid button{min-height:44px}@media(max-width:520px){#plan-grid button{width:100%}}</style></div>`;
 }
 
 /* ---------- 4.3 Trang chi tiết ---------- */
@@ -2612,6 +2711,32 @@ function TabCompare({co}){
   </div>`;
 }
 /* ===================== 4.5 LIVE CHANGEOVER / TIME STUDY ===================== */
+function FinishActivity({co,act}){
+  const [saving,setSaving]=useState(false);
+  useEffect(()=>{
+    if(saving!=='sync') return;
+    const timer=setTimeout(()=>{
+      setSaving(false);
+      toast('Chưa xác nhận được kết quả. Kiểm tra kết nối và thử lại.','bad');
+    },15000);
+    return ()=>clearTimeout(timer);
+  },[saving]);
+  const finish=async()=>{
+    if(saving) return;
+    setSaving(true);
+    try{
+      if(!await stopActivity(co,act)){ setSaving(false); return; }
+      // Keep the button locked until the realtime snapshot replaces the running tile.
+      setSaving('sync');
+    }catch{
+      setSaving(false);
+      toast('Chưa xác nhận được kết quả. Kiểm tra kết nối và thử lại.','bad');
+    }
+  };
+  return html`<button class=${'btn btn-ok'+(saving?' saving':'')} style="min-height:44px" disabled=${!!saving||Store.readOnly} aria-busy=${String(!!saving)} onClick=${finish}>
+    ${saving?'Đang lưu…':html`<${Icon} n="check"/>Hoàn thành`}
+  </button>`;
+}
 function TabLive({co,k,now}){
   const cfg=Store.config; const ok=canOn('co.execute',co);
   const acts=vals(co.activities).sort(by('startAt'));
@@ -2620,11 +2745,20 @@ function TabLive({co,k,now}){
   const pre=['Planned','Preparing','Ready'].includes(co.status);
   const inExec=['InChangeover','AwaitingQuality','Rework'].includes(co.status);
   const sequence=acts.filter(a=>a.seq!=null).sort(by('seq'));
+  // Nếu các máy hoàn thành cùng lúc, từng bản ghi riêng có thể chưa thấy đủ 3 bước.
+  const fourth=sequence[3];
+  const resume=ok && co.status==='InChangeover' && fourth && !fourth.startAt && !fourth.endAt &&
+    sequence.slice(0,3).every(a=>a.endAt) && !sequence.some(a=>a.startAt && !a.endAt);
+  useEffect(()=>{
+    if(!resume) return;
+    const last=sequence.slice(0,3).sort(by('endAt'))[2];
+    const user=cfg.users.find(u=>u.id===last.endBy) || me();
+    coPatch(co,{activities:{[fourth.id]:{startAt:last.endAt,startBy:user.id,team:user.name}}},'timer.start',{field:fourth.id,after:fourth.name});
+  },[co.id,resume]);
   const lib = !pre && sequence.length ? sequence.map(a=>({...a,id:a.libId})) :
     (sopRev?.steps?.length ? sopRev.steps.map((s,i)=>({id:'SOP'+(i+1), name:s.text, type:s.type||'Internal', stdMin:+s.stdMin||null, fromSop:true})) : (cfg.activityLibrary||[]))
     .filter(a=> pre ? a.type==='External' : a.type!=='External' && a.type!=='Rampup');
   const startWait=async()=>{ const r=await ask({title:'Bắt đầu khoảng chờ', body:'Khoảng chờ được tính vào thời gian chờ theo mã lý do chờ (không cộng trùng khi chồng lấp).', fields:[{k:'code',label:'Mã lý do chờ',type:'select',required:true,options:(cfg.delayCodes||[]).map(d=>({v:d.code,l:d.code+' – '+d.reason}))},{k:'note',label:'Ghi chú (bắt buộc với OTH01)'}]}); if(!r) return; if(r.code==='OTH01' && !r.note.trim()) return toast('OTH01 bắt buộc ghi chú.','bad'); const d=(cfg.delayCodes||[]).find(x=>x.code===r.code); startActivity(co,{name:`Chờ: ${d?.reason||r.code}`, type:'Waiting', delayCode:r.code, comment:r.note}); };
-  const stop=a=>stopActivity(co,a);
   const pct = k.targetMs ? k.internalMs/k.targetMs*100 : null; const ac=alertCfg(co.lineId);
   const tone = pct==null?'':pct>=(ac.overTargetPct||100)?'var(--bad)':pct>=(ac.warnTargetPct||80)?'var(--warn)':'var(--ok)';
   const runningOf = l => running.find(a=>(a.libId===l.id) || (!a.libId && a.name===l.name));
@@ -2640,18 +2774,18 @@ function TabLive({co,k,now}){
         <div class="note"><div class="eyebrow">Giờ công</div><b class="num" style="font-size:18px">${fmtMin(k.laborMs)}′</b></div>
         <div class="note"><div class="eyebrow">Chờ</div><b class="num" style="font-size:18px;color:var(--warn)">${fmtMin(k.waitingMs)}′</b></div></div></div>
       ${pct!=null?html`<div class=${'bar '+(pct>=100?'bad':pct>=80?'warn':'')} style="height:10px;margin-top:12px"><i style=${`width:${Math.min(100,pct)}%`}></i></div>`:''}</div>`:''}
-    ${(inExec||pre) && ok ? html`<div class="card"><div class="card-h"><h3>${pre?'Hoạt động External (trước khi dừng chuyền)':'Hoạt động Internal theo tuần tự'}</h3></div>
+    ${(inExec||pre) && ok ? html`<div class="card"><div class="card-h"><h3>${pre?'Hoạt động External (trước khi dừng chuyền)':'Hoạt động Internal'}</h3></div>
       ${sopRev?html`<div class="small muted" style="margin-bottom:8px">Theo SOP ${sop.code} rev ${sopRev.rev}</div>`:''}
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
         ${lib.map((l,i)=>{ const r=runningOf(l); const doneActs=acts.filter(a=>a.endAt && ((a.libId===l.id)||(!a.libId&&a.name===l.name))); const doneN=doneActs.length; const doneMs=doneActs.reduce((s,a)=>s+Math.max(0,a.endAt-a.startAt),0); const isDone=!r && doneN>0;
           return html`<div class=${'act-tile'+(r?' run blink':isDone?' done':'')} aria-disabled=${isDone?'true':null} style=${isDone?'pointer-events:none;opacity:.65':''}><b class="small" style="font-size:13.5px;line-height:1.35;flex:1">${pre?l.name:`${i+1}. ${l.name}`}</b>
             <div class="row-sb tiny muted" style="margin-top:auto"><span class=${ACT_TYPES[l.type]?.c||''}>${ACT_TYPES[l.type]?.l||l.type}</span><span>Chuẩn ${l.stdMin??'—'}′${doneN?` · ✓ ${doneN}`:''}</span></div>
-            ${r?html`<div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700;${r.stdMin && Date.now()-r.startAt>r.stdMin*60000?'color:var(--bad)':''}">${fmtClock(now-r.startAt)}</span><button class="btn btn-ok" onClick=${()=>stop(r)}><${Icon} n="check"/>Hoàn thành</button></div>`
+            ${r?html`<div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700;${r.stdMin && Date.now()-r.startAt>r.stdMin*60000?'color:var(--bad)':''}">${fmtClock(now-r.startAt)}</span><${FinishActivity} key=${r.id} co=${co} act=${r}/></div>`
                :isDone?html`<div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700;color:var(--ok)">${fmtClock(doneMs)}</span><span class="tiny" style="color:var(--ok);font-weight:600">✓ Hoàn thành</span></div>`
                :pre?html`<button class="btn btn-ok" style="min-height:48px" onClick=${()=>startActivity(co,{libId:l.id, name:l.name, type:l.type, stdMin:l.stdMin})}><${Icon} n="play"/>Bắt đầu</button>`
                :html`<button class="btn" disabled style="min-height:48px;cursor:not-allowed;color:var(--ink-2)">Chờ bước trước</button>`}</div>`; })}
       </div>
-      ${running.filter(a=>!lib.some(l=>runningOf(l)===a)).length?html`<h4 style="margin:14px 0 8px">Đang chạy khác</h4><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${running.filter(a=>!lib.some(l=>runningOf(l)===a)).map(a=>html`<div class=${'act-tile run blink'+(a.type==='Waiting'?' wait':'')}><b class="small">${a.name}</b><div class="tiny muted">${ACT_TYPES[a.type]?.l}${a.delayCode?' · '+a.delayCode:''}${a.auto?' · tự động':''}</div><div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700">${fmtClock(now-a.startAt)}</span>${a.auto?'':html`<button class="btn btn-ok" onClick=${()=>stop(a)}><${Icon} n="check"/>Hoàn thành</button>`}</div></div>`)}</div>`:''}
+      ${running.filter(a=>!lib.some(l=>runningOf(l)===a)).length?html`<h4 style="margin:14px 0 8px">Đang chạy khác</h4><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${running.filter(a=>!lib.some(l=>runningOf(l)===a)).map(a=>html`<div class=${'act-tile run blink'+(a.type==='Waiting'?' wait':'')}><b class="small">${a.name}</b><div class="tiny muted">${ACT_TYPES[a.type]?.l}${a.delayCode?' · '+a.delayCode:''}${a.auto?' · tự động':''}</div><div class="row-sb"><span class="mono" style="font-size:20px;font-weight:700">${fmtClock(now-a.startAt)}</span>${a.auto?'':html`<${FinishActivity} key=${a.id} co=${co} act=${a}/>`}</div></div>`)}</div>`:''}
     </div>`:''}
     ${!ok && (inExec||pre)?html`<div class="note small">Bạn đang xem ở chế độ chỉ đọc (bấm giờ dành cho Tổ trưởng, IE, Bảo trì, Sản xuất).</div>`:''}
   </div>`;
@@ -3113,7 +3247,7 @@ function KaizenDetail({id}){
         <div class="card col" style="gap:10px">
           <${Field} label="Owner"><${UserSel} value=${f.owner} onChange=${v=>S({owner:v})}/><//>
           <${Field} label="Hạn"><input class="inp" type="date" disabled=${!editable} value=${f.due||''} onInput=${e=>S({due:e.target.value})}/><//>
-          <${Field} label="Chuyền"><select class="inp" disabled=${!editable} value=${f.lineId||''} onChange=${e=>S({lineId:e.target.value||null})}><option value="">—</option>${(Store.config.lines||[]).map(l=>html`<option value=${l.id}>${l.name}</option>`)}</select><//>
+          <${Field} label="Chuyền"><select class="inp" disabled=${!editable} value=${f.lineId||''} onChange=${e=>S({lineId:e.target.value||null})}><option value="">—</option>${(Store.config.lines||[]).map(l=>html`<option value=${l.id}>${lineLabel(l)}</option>`)}</select><//>
           <${Field} label="Delay code"><select class="inp" disabled=${!editable} value=${f.delayCode||''} onChange=${e=>S({delayCode:e.target.value||null})}><option value="">—</option>${(Store.config.delayCodes||[]).map(d=>html`<option value=${d.code}>${d.code} – ${d.reason}</option>`)}</select><//>
           <${Field} label="Expected benefit (phút tiết kiệm/chuyển đổi)"><input class="inp" type="number" step="0.1" disabled=${!editable} value=${f.expectedMin??''} onInput=${e=>S({expectedMin:e.target.value===''?null:+e.target.value})}/><//>
         </div>
@@ -3293,7 +3427,7 @@ function SiteAdmin(){
 }
 function StandardsAdmin(){
   const list=(Store.config.standards||[]); const models=vals(Store.data.models);
-  const mOpt=[{v:'*',l:'* (mọi model)'},...models.map(m=>({v:m.id,l:m.code}))]; const lOpt=[{v:'*',l:'* (mọi chuyền)'},...(Store.config.lines||[]).map(l=>({v:l.id,l:l.name}))];
+  const mOpt=[{v:'*',l:'* (mọi model)'},...models.map(m=>({v:m.id,l:m.code}))]; const lOpt=[{v:'*',l:'* (mọi chuyền)'},...(Store.config.lines||[]).map(l=>({v:l.id,l:lineLabel(l)}))];
   const add=async(base)=>{ if(!can('standard.edit')) return toast('Chỉ IE/Supervisor đề xuất standard.','bad');
     const r=await ask({title:base?'Revision mới cho '+base.id:'Đề xuất standard time', fields:[{k:'lineId',label:'Chuyền',type:'select',required:true,value:base?.lineId||'*',options:lOpt},{k:'modelA',label:'Model A',type:'select',required:true,value:base?.modelA||'*',options:mOpt},{k:'modelB',label:'Model B',type:'select',required:true,value:base?.modelB||'*',options:mOpt},{k:'targetMin',label:'Target internal (phút)',type:'number',required:true,value:base?.targetMin??''},{k:'baselineMin',label:'Baseline (phút)',type:'number',value:base?.baselineMin??''},{k:'effectiveFrom',label:'Hiệu lực từ',type:'date',required:true,value:todayStr()},{k:'note',label:'Cơ sở (time study, số mẫu…)',value:''}]});
     if(!r) return; const s={id: base?.id || 'STD-'+String(list.length+1).padStart(3,'0'), rev: base?(+base.rev||1)+1:1, lineId:r.lineId, modelA:r.modelA, modelB:r.modelB, targetMin:+r.targetMin, baselineMin:r.baselineMin===''?null:+r.baselineMin, effectiveFrom:r.effectiveFrom, status:'Draft', proposedBy:me().id, proposedAt:Date.now(), note:r.note};
@@ -3408,38 +3542,38 @@ function ReminderSettings({u}){
     check(); window.addEventListener('focus',check);
     return ()=>window.removeEventListener('focus',check);
   },[available,enabled]);
-  const toggle=async()=>{
+  const toggle=async e=>{
+    e.currentTarget.checked=enabled;
+    if(busy) return;
     setBusy(true);
     try{
+      if(!enabled){
+        if(!available || !('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)){
+          toast('Chỉ nhắc khi mở web. Trên iPhone, hãy thêm SMED vào Màn hình chính.');
+        }else{
+          if(!await pushClient.requestPushPermission()) return toast('Cho phép thông báo trong cài đặt trình duyệt rồi bật lại.','bad');
+          const active=await pushClient.pushEnabled() || await pushClient.enablePush(u.id);
+          setRegistered(active);
+          if(!active) toast('Đã bật nhắc lịch trong web. Đăng nhập lại để nhận thông báo khi đóng web.');
+        }
+      }
+      // Dispatch and the service worker's check both honor the account preference.
+      // Keep this device enrolled until logout so re-enabling needs no new PIN.
+      if(me()?.id!==u.id) return;
       if(!await Store.updateConfig({coNotifications:{[u.id]:!enabled}})) return;
       logGlobal('notifications.co',u.id,{after:!enabled});
-      if(enabled){ setRegistered(false); await pushClient?.disablePush(); }
-    }finally{ setBusy(false); }
-  };
-  const register=async()=>{
-    setBusy(true);
-    try{
-      if(!await pushClient.requestPushPermission()) throw new Error();
-      const r=await ask({title:'Nhận thông báo khi đóng web',fields:[{k:'pin',label:'PIN hiện tại',type:'password',required:true}]});
-      if(!r) return;
-      if(await hashPin(u.id,r.pin)!==u.pinHash) return toast('PIN không đúng.','bad');
-      await pushClient.enablePush(u.id,r.pin);
-      setRegistered(true);
     }catch{ toast('Chưa bật được thông báo. Kiểm tra quyền và kết nối mạng.','bad'); }
     finally{ setBusy(false); }
   };
-  return html`<div class="col" style="gap:8px;margin-bottom:16px">
-    <label class="co-reminder"><span>Nhắc lịch CO của tôi</span><input type="checkbox" role="switch" checked=${enabled} disabled=${busy||Store.readOnly} onChange=${toggle}/></label>
-    ${enabled && available && registered!==null ? registered
-      ? html`<span class="small muted">Đã bật thông báo trên máy này.</span>`
-      : html`<button class="btn" style="min-height:44px" disabled=${busy} onClick=${register}>Nhận thông báo khi đóng web</button>` : ''}
-  </div>`;
+  const hint=!enabled?'Nhắc lịch CO của tôi':registered?'Đã bật thông báo trên máy này.':'Chỉ nhắc khi mở web. Tắt rồi bật lại để nhận thông báo khi đóng web.';
+  return html`<label class="co-reminder" title=${hint}>
+    <input type="checkbox" role="switch" aria-label="Nhắc lịch CO của tôi" aria-busy=${String(busy)} checked=${enabled} disabled=${busy||Store.readOnly} onChange=${toggle}/>
+  </label>`;
 }
 function MyAccount(){
   const u=me(); const [a,setA]=useState(''); const [b,setB]=useState(''); const [o,setO]=useState('');
   const save=async()=>{ if(await hashPin(u.id,o)!==u.pinHash) return toast('PIN hiện tại không đúng.','bad'); if(!/^\d{4,8}$/.test(a)) return toast('PIN gồm 4–8 chữ số.','bad'); if(a!==b) return toast('PIN nhập lại không khớp.','bad'); const h=await hashPin(u.id,a); await Store.updateConfig({users:Store.config.users.map(x=>x.id===u.id?{...x,pinHash:h,mustChangePin:false}:x)}); logGlobal('user.pin', u.id, {}); setA('');setB('');setO(''); toast('Đã đổi PIN','ok'); };
   return html`<div class="card" style="max-width:520px"><h3>${u.name}</h3><div class="muted small" style="margin-bottom:10px">${roleName(u.role)} · phạm vi ${(u.lines||[]).join(', ')}</div>
-    <${ReminderSettings} u=${u}/>
     <div class="col" style="gap:10px"><${Field} label="PIN hiện tại"><input class="inp" type="password" inputmode="numeric" value=${o} onInput=${e=>setO(e.target.value)}/><//><${Field} label="PIN mới"><input class="inp" type="password" inputmode="numeric" value=${a} onInput=${e=>setA(e.target.value)}/><//><${Field} label="Nhập lại PIN mới"><input class="inp" type="password" inputmode="numeric" value=${b} onInput=${e=>setB(e.target.value)}/><//><div><button class="btn btn-primary" onClick=${save}>Đổi PIN</button></div></div></div>`;
 }
 /* ===================== DỮ LIỆU DEMO (gắn nhãn isDemo) ===================== */
@@ -3594,7 +3728,7 @@ function parseDateTime(d, t){
 function validateImportRow(r, idx){
   const cfg=Store.config; const errs=[], warns=[];
   const lv=String(r.line||'').trim().toLowerCase();
-  const line=(cfg.lines||[]).find(l=>l.id.toLowerCase()===lv) || (cfg.lines||[]).find(l=>(l.name||'').toLowerCase()===lv);
+  const line=(cfg.lines||[]).find(l=>l.id.toLowerCase()===lv) || (cfg.lines||[]).find(l=>l.name?.toLowerCase()===lv || lineLabel(l)?.toLowerCase()===lv);
   if(!line) errs.push(`không có chuyền "${r.line}"`); else if(!inScope(line.id)) errs.push(`chuyền ${line.id} ngoài phạm vi của bạn`); else if(line.status==='Inactive') errs.push(`chuyền ${line.id} đang ngưng`);
   const ps=parseDateTime(r.date, r.time); if(!ps) errs.push('ngày/giờ không hợp lệ'); else if(ps < Date.now()-12*3600000) warns.push('thời điểm đã qua');
   let shiftId=null; const sv=String(r.shift||'').trim().toLowerCase();
@@ -3634,7 +3768,7 @@ async function downloadCoTemplate(){
     const ws=X.utils.json_to_sheet([sample],{header:CO_IMPORT_COLS.map(c=>c.h)});
     ws['!cols']=CO_IMPORT_COLS.map(c=>({wch:Math.max(12,c.h.length+4)}));
     X.utils.book_append_sheet(wb, ws, 'Dang ky chuyển đổi');
-    const ref=[['DANH MỤC THAM CHIẾU'],[],['Chuyền','Tên chuyền'],...(cfg.lines||[]).map(l=>[l.id,l.name]),[],['Ca','Giờ'],...(cfg.shifts||[]).map(s=>[s.id,`${s.name} ${s.start}–${s.end}`]),[],['Mã model','Tên model'],...vals(Store.data.models).map(m=>[m.code, m.name&&m.name!==m.code?m.name:'']),[],['Mã NV','Họ tên','Vai trò','Chuyền'],...(cfg.users||[]).filter(u=>u.active!==false).map(u=>[u.code||'',u.name,roleName(u.role),(u.lines||[]).join(',')]),[],['Hướng dẫn'],...CO_IMPORT_COLS.map(c=>[c.h+(c.req?' (bắt buộc)':''), c.hint||''])];
+    const ref=[['DANH MỤC THAM CHIẾU'],[],['Chuyền','Tên chuyền'],...(cfg.lines||[]).map(l=>[l.id,lineLabel(l)]),[],['Ca','Giờ'],...(cfg.shifts||[]).map(s=>[s.id,`${s.name} ${s.start}–${s.end}`]),[],['Mã model','Tên model'],...vals(Store.data.models).map(m=>[m.code, m.name&&m.name!==m.code?m.name:'']),[],['Mã NV','Họ tên','Vai trò','Chuyền'],...(cfg.users||[]).filter(u=>u.active!==false).map(u=>[u.code||'',u.name,roleName(u.role),(u.lines||[]).join(',')]),[],['Hướng dẫn'],...CO_IMPORT_COLS.map(c=>[c.h+(c.req?' (bắt buộc)':''), c.hint||''])];
     const ws2=X.utils.aoa_to_sheet(ref); ws2['!cols']=[{wch:22},{wch:40},{wch:20},{wch:20}]; X.utils.book_append_sheet(wb, ws2, 'Danh muc');
     const buf=X.write(wb,{bookType:'xlsx',type:'array'});
     await saveFile('SMED_Mau_Dang_ky_changeover.xlsx', new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));

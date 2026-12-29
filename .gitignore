@@ -2,6 +2,11 @@
 .next
 node_modules
 next-env.d.ts
+*.tsbuildinfo
+/.local/
+/tools/backups/
+/CO-*.json
+/index_*.html
 
 # Quyền tạo bảng (token/DB URL) — tuyệt đối không commit
 .env

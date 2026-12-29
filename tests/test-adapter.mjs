@@ -8,7 +8,7 @@
  *    realtime                   → sự kiện smed_events làm reload doc
  *    lỗi 42501                  → mã 'invalid_argument' (để Store khoá ghi)
  *
- *  Chạy:  node --test supabase/test-adapter.mjs
+ *  Chạy:  node --test tests/test-adapter.mjs
  * ===================================================================== */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const code = fs.readFileSync(path.join(here, '..', 'supabase-client.js'), 'utf8');
+const code = fs.readFileSync(path.join(here, '..', 'supabase', 'client', 'supabase-client.js'), 'utf8');
 
 /** Client Supabase giả: đủ bề mặt mà adapter dùng. */
 function makeFake() {

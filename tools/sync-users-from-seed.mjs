@@ -30,7 +30,7 @@ function hashPin(userId, pin) {
 const uid = (p = 'AU') => p + '-' + Date.now().toString(36).toUpperCase() + '-' + randomUUID().slice(0, 8).toUpperCase();
 
 /* ---------- Supabase REST ---------- */
-const cfgSrc = readFileSync(join(ROOT, 'supabase-config.js'), 'utf8');
+const cfgSrc = readFileSync(join(ROOT, 'supabase', 'client', 'supabase-config.js'), 'utf8');
 const m = cfgSrc.match(/anonKey:\s*'([^']+)'/);
 if (!m) { console.error('Không tìm thấy anonKey trong supabase-config.js'); process.exit(1); }
 const H = { apikey: m[1], Authorization: `Bearer ${m[1]}`, 'Content-Type': 'application/json' };

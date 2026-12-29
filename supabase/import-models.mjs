@@ -15,7 +15,7 @@ import path from 'node:path';
 const here = import.meta.dirname;
 const root = path.join(here, '..');
 const sql = fs.readFileSync(path.join(here, 'import-models.sql'), 'utf8');
-const cfgSrc = fs.readFileSync(path.join(root, 'supabase-config.js'), 'utf8');
+const cfgSrc = fs.readFileSync(path.join(here, 'client', 'supabase-config.js'), 'utf8');
 const projectUrl = ((cfgSrc.match(/url:\s*'([^']+)'/) || [])[1] || '').replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
 const ref = (projectUrl.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co$/i) || [])[1];
 
